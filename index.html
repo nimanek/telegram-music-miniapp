@@ -1,381 +1,740 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Social Music Mini App</title>
-  <!-- Telegram WebApp SDK -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VibeStream</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Tailwind CSS for UI -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background-color: var(--tg-theme-bg-color, #0e1621);
-      color: var(--tg-theme-text-color, #ffffff);
-    }
-    /* Telegram Theme Variables Fallback */
     :root {
-      --tg-theme-bg-color: #0e1621;
-      --tg-theme-secondary-bg-color: #17212b;
-      --tg-theme-text-color: #ffffff;
-      --tg-theme-hint-color: #708499;
-      --tg-theme-button-color: #2481cc;
-      --tg-theme-button-text-color: #ffffff;
+      --bg: #0e1621;
+      --surface: #17212b;
+      --border: #24303f;
+      --accent: #2481cc;
+      --text: #ffffff;
+      --muted: #8b9bb0;
     }
-    /* Hide scrollbars but allow scrolling */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="flex flex-col h-screen overflow-hidden select-none">
 
   <!-- Header -->
-  <header class="flex items-center justify-between px-4 py-3 bg-[#17212b] border-b border-[#24303f]">
-    <div class="flex items-center gap-2">
-      <div id="user-avatar" class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center font-bold text-sm text-white">M</div>
-      <span id="user-name" class="font-bold text-sm">موزیک اجتماعی</span>
+  <header class="flex items-center justify-between gap-2 px-4 py-3 bg-[#17212b] border-b border-[#24303f]">
+    <div class="flex items-center gap-2 min-w-0">
+      <div id="header-avatar" class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center font-bold text-sm shrink-0">V</div>
+      <span id="header-title" class="font-bold text-sm truncate">VibeStream</span>
     </div>
     <div class="relative w-1/2 max-w-[200px]">
-      <input type="text" id="search-input" placeholder="جستجوی موزیک..." 
-        class="w-full bg-[#0e1621] text-xs text-white rounded-full py-2 pl-3 pr-8 focus:outline-none border border-[#24303f] text-right">
-      <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-gray-400 text-xs"></i>
+      <input id="search-input" type="text" placeholder="Search music..."
+        class="w-full bg-[#0e1621] text-xs text-white rounded-full py-2 px-3 border border-[#24303f] focus:outline-none focus:border-[#2481cc]" />
     </div>
   </header>
 
-  <!-- Main Content Scroll Area -->
+  <!-- Main Scroll Area -->
   <main class="flex-1 overflow-y-auto px-4 py-4 pb-36 no-scrollbar">
-    
-    <!-- Tab 1: Home (Default) -->
-    <div id="tab-home" class="tab-content space-y-6">
-      
-      <!-- Section: New Musics -->
+
+    <!-- TAB: HOME -->
+    <section id="tab-home" class="tab-content space-y-6">
+      <!-- Trending Now -->
       <div>
         <div class="flex justify-between items-center mb-3">
-          <h2 class="text-base font-bold text-white">موزیک‌های جدید (New Musics)</h2>
-          <span class="text-xs text-[#2481cc] cursor-pointer" onclick="fetchNewMusics('pop')">بروزرسانی</span>
+          <h2 id="t-trending" class="text-base font-bold">Trending Now</h2>
+          <button id="t-refresh" onclick="loadHome()" class="text-xs text-[#2481cc]">Refresh</button>
         </div>
-        <div id="new-musics-container" class="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-          <!-- Loading placeholder -->
-          <div class="text-xs text-gray-400 py-4">در حال بارگذاری...</div>
-        </div>
+        <div id="trending-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
       </div>
 
-      <!-- Section: Recently Played -->
+      <!-- Recommended For You -->
       <div>
         <div class="flex justify-between items-center mb-3">
-          <h2 class="text-base font-bold text-white">اخیراً پخش شده (Recently played)</h2>
-          <span class="text-xs text-gray-400 cursor-pointer" onclick="clearRecentlyPlayed()">پاک کردن</span>
+          <h2 id="t-recommended" class="text-base font-bold">Recommended for You</h2>
+          <span id="rec-tag" class="text-[10px] px-2 py-0.5 rounded-full bg-[#17212b] text-[#8b9bb0]">Mix</span>
         </div>
-        <div id="recently-played-container" class="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-          <div class="text-xs text-gray-400 py-4">هنوز موزیکی پخش نشده است.</div>
-        </div>
+        <div id="recommended-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
       </div>
-    </div>
 
-    <!-- Tab 2: Reels -->
-    <div id="tab-reels" class="tab-content hidden space-y-4">
-      <h2 class="text-lg font-bold text-white mb-2">ویدیوهای کوتاه (Reels)</h2>
-      <div class="space-y-4">
-        <div class="bg-[#17212b] rounded-xl overflow-hidden relative aspect-[9/16] max-h-[450px] mx-auto flex items-center justify-center">
-          <video class="w-full h-full object-cover" src="https://assets.mixkit.co/videos/preview/mixkit-girl-listening-to-music-with-headphones-40026-large.mp4" loop muted playsinline id="reel-player"></video>
-          <div class="absolute bottom-4 right-4 text-white text-right z-10">
-            <h4 class="font-bold text-sm">@alireza_music</h4>
-            <p class="text-xs text-gray-300">چالش آهنگ جدید! 🔥🎧</p>
-          </div>
-          <div class="absolute right-4 bottom-24 flex flex-col items-center gap-4 text-white z-10">
-            <button onclick="toggleReelPlay()" class="bg-[#2481cc] w-10 h-10 rounded-full flex items-center justify-center"><i class="fa-solid fa-play" id="reel-play-icon"></i></button>
-            <div class="text-center"><i class="fa-solid fa-heart text-red-500 text-lg"></i><span class="block text-[10px]">1.2K</span></div>
-            <div class="text-center"><i class="fa-solid fa-comment text-white text-lg"></i><span class="block text-[10px]">84</span></div>
-          </div>
+      <!-- Recently Played -->
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <h2 id="t-recent" class="text-base font-bold">Recently Played</h2>
+          <button id="t-clear" onclick="clearRecent()" class="text-xs text-[#8b9bb0]">Clear</button>
         </div>
+        <div id="recent-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- Tab 3: Friends -->
-    <div id="tab-friends" class="tab-content hidden space-y-4">
-      <h2 class="text-lg font-bold text-white mb-2">دوستان (Friends)</h2>
-      <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between mb-2">
-        <input type="text" placeholder="آیدی تلگرام دوستت را اضافه کن..." class="bg-[#0e1621] text-xs rounded-lg px-3 py-2 text-right w-3/4 focus:outline-none">
-        <button class="bg-[#2481cc] text-white text-xs px-3 py-2 rounded-lg">افزودن</button>
+    <!-- TAB: PLAYLISTS -->
+    <section id="tab-playlists" class="tab-content hidden space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 id="t-playlists-title" class="text-lg font-bold">My Playlists</h2>
       </div>
-      <div class="space-y-2">
-        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
-          <span class="text-xs text-emerald-400">در حال گوش دادن به: Blinding Lights</span>
-          <div class="flex items-center gap-2">
-            <div class="text-right"><h4 class="text-xs font-bold">سارا احمدی</h4><p class="text-[10px] text-gray-400">@sara_ah</p></div>
-            <div class="w-8 h-8 rounded-full bg-pink-500 flex items-center justify-center text-xs">S</div>
-          </div>
-        </div>
-        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
-          <span class="text-xs text-gray-400">۲ ساعت پیش</span>
-          <div class="flex items-center gap-2">
-            <div class="text-right"><h4 class="text-xs font-bold">امیررضا</h4><p class="text-[10px] text-gray-400">@amir_reza</p></div>
-            <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-xs">A</div>
-          </div>
-        </div>
+      <div class="flex gap-2">
+        <input id="playlist-name-input" type="text" placeholder="New folder name..."
+          class="flex-1 bg-[#17212b] text-xs rounded-xl px-3 py-2.5 border border-[#24303f] focus:outline-none focus:border-[#2481cc]" />
+        <button id="t-create-folder" onclick="createPlaylist()" class="bg-[#2481cc] text-white text-xs font-medium px-4 py-2.5 rounded-xl shrink-0">Create</button>
       </div>
-    </div>
+      <div id="playlists-list" class="space-y-3"></div>
+    </section>
 
-    <!-- Tab 4: Leaderboard -->
-    <div id="tab-leaderboard" class="tab-content hidden space-y-4">
-      <h2 class="text-lg font-bold text-white mb-2">جدول برترین‌ها (Leaderboard)</h2>
-      <div class="bg-gradient-to-r from-[#2481cc] to-[#1a5f96] p-4 rounded-xl text-center text-white mb-4">
-        <i class="fa-solid fa-trophy text-3xl text-yellow-400 mb-1"></i>
-        <h3 class="text-sm font-bold">فعال‌ترین شنوندگان این هفته</h3>
+    <!-- TAB: FRIENDS -->
+    <section id="tab-friends" class="tab-content hidden space-y-4">
+      <h2 id="t-friends-title" class="text-lg font-bold">Friends</h2>
+      <div class="bg-[#17212b] p-3 rounded-xl space-y-2 border border-[#24303f]">
+        <div class="flex gap-2">
+          <input id="friend-username-input" type="text" placeholder="@username"
+            class="flex-1 bg-[#0e1621] text-xs rounded-lg px-3 py-2 border border-[#24303f] focus:outline-none focus:border-[#2481cc]" />
+          <button id="t-add-friend" onclick="sendFriendRequest()" class="bg-[#2481cc] text-white text-xs px-4 py-2 rounded-lg shrink-0">Add</button>
+        </div>
+        <p id="t-friends-note" class="text-[10px] text-[#8b9bb0]">
+          Friend requests are stored locally in this preview. Connect the backend API below for real Telegram bot confirmations.
+        </p>
       </div>
-      <div class="space-y-2">
-        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
-          <span class="text-xs text-yellow-400 font-bold">۱۴۲ قطعه (رتبه ۱)</span>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold">🥇</span>
-            <div class="text-right"><h4 class="text-xs font-bold">محمد حسین</h4></div>
-          </div>
-        </div>
-        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
-          <span class="text-xs text-gray-300">۱۱۹ قطعه (رتبه ۲)</span>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold">🥈</span>
-            <div class="text-right"><h4 class="text-xs font-bold">مریم کمالی</h4></div>
-          </div>
-        </div>
-        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
-          <span class="text-xs text-gray-300">۹۸ قطعه (رتبه ۳)</span>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold">🥉</span>
-            <div class="text-right"><h4 class="text-xs font-bold">بردیا</h4></div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <div id="friends-list" class="space-y-2"></div>
+    </section>
 
-    <!-- Tab 5: Profile -->
-    <div id="tab-profile" class="tab-content hidden space-y-4 text-center">
-      <div class="bg-[#17212b] p-6 rounded-xl space-y-3">
-        <div class="w-16 h-16 rounded-full bg-[#2481cc] mx-auto flex items-center justify-center text-2xl font-bold" id="profile-avatar">U</div>
-        <h3 class="text-base font-bold text-white" id="profile-name">کاربر تلگرام</h3>
-        <p class="text-xs text-gray-400" id="profile-username">@username</p>
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#24303f]">
-          <div><span class="block text-sm font-bold text-[#2481cc]" id="profile-listened-count">0</span><span class="text-[10px] text-gray-400">شنیده شده</span></div>
-          <div><span class="block text-sm font-bold text-emerald-400">برنز</span><span class="text-[10px] text-gray-400">سطح حساب</span></div>
+    <!-- TAB: PROFILE & SETTINGS -->
+    <section id="tab-profile" class="tab-content hidden space-y-4">
+      <!-- User Card -->
+      <div class="bg-[#17212b] p-5 rounded-2xl border border-[#24303f] text-center space-y-2">
+        <div id="profile-avatar" class="w-16 h-16 rounded-full bg-[#2481cc] mx-auto flex items-center justify-center text-2xl font-bold">U</div>
+        <h3 id="profile-name" class="text-base font-bold">Telegram User</h3>
+        <p id="profile-username" class="text-xs text-[#8b9bb0]">@username</p>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0e1621] border border-[#24303f] text-xs">
+          <i id="plan-icon" class="fa-solid fa-user text-[#8b9bb0]"></i>
+          <span id="profile-plan">Free User</span>
         </div>
       </div>
-    </div>
+
+      <!-- Top 3 Favorite Tracks -->
+      <div class="bg-[#17212b] p-4 rounded-2xl border border-[#24303f] space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 id="t-top3" class="text-sm font-bold">Top 3 Favorites</h3>
+          <span id="top3-count" class="text-[10px] text-[#8b9bb0]">0/3</span>
+        </div>
+        <div id="favorites-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Settings -->
+      <div class="bg-[#17212b] p-4 rounded-2xl border border-[#24303f] space-y-3">
+        <h3 id="t-settings" class="text-sm font-bold">Settings</h3>
+
+        <!-- Language -->
+        <div class="flex items-center justify-between gap-2">
+          <span id="t-lang-label" class="text-xs text-[#d6e0ec]">Language</span>
+          <select id="lang-select" onchange="changeLanguage(this.value)"
+            class="bg-[#0e1621] text-xs text-white rounded-lg px-2.5 py-1.5 border border-[#24303f] focus:outline-none">
+            <option value="auto">Auto (Device)</option>
+            <option value="en">English</option>
+            <option value="fa">فارسی</option>
+            <option value="ru">Русский</option>
+            <option value="pl">Polski</option>
+          </select>
+        </div>
+
+        <!-- Privacy: Hide currently playing -->
+        <label class="flex items-center justify-between cursor-pointer">
+          <span id="t-hide-playing" class="text-xs text-[#d6e0ec]">Hide what I'm listening to</span>
+          <input id="setting-hide-playing" type="checkbox" onchange="saveSettings()" class="accent-[#2481cc] w-4 h-4" />
+        </label>
+
+        <!-- Autoplay next -->
+        <label class="flex items-center justify-between cursor-pointer">
+          <span id="t-autoplay" class="text-xs text-[#d6e0ec]">Autoplay next track</span>
+          <input id="setting-autoplay" type="checkbox" onchange="saveSettings()" class="accent-[#2481cc] w-4 h-4" />
+        </label>
+
+        <!-- Clear Local Data -->
+        <button id="t-reset-data" onclick="resetLocalData()"
+          class="w-full mt-1 py-2 text-xs text-red-400 bg-[#0e1621] border border-red-500/30 rounded-xl">
+          Reset local app data
+        </button>
+      </div>
+    </section>
 
   </main>
 
-  <!-- Fixed Bottom Music Player (پلیر ثابت پایین) -->
-  <div id="bottom-player" class="fixed bottom-[56px] left-0 right-0 bg-[#17212b]/95 backdrop-blur-md border-t border-[#24303f] px-4 py-2 flex items-center justify-between z-20 transition-all duration-300 transform translate-y-0">
-    <div class="flex items-center gap-2 overflow-hidden w-2/3">
-      <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-lg object-cover" alt="cover">
-      <div class="text-right truncate w-full">
-        <h4 id="player-title" class="text-xs font-bold text-white truncate">در حال پخش نیست</h4>
-        <p id="player-artist" class="text-[10px] text-gray-400 truncate">آهنگی انتخاب کنید</p>
+  <!-- Fixed Bottom Player -->
+  <div id="bottom-player" class="fixed bottom-[58px] left-0 right-0 bg-[#17212b]/95 backdrop-blur-md border-t border-[#24303f] px-3 py-2 flex items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-lg object-cover shrink-0" alt="cover" />
+      <div class="min-w-0">
+        <h4 id="player-title" class="text-xs font-bold truncate">Not playing</h4>
+        <p id="player-artist" class="text-[10px] text-[#8b9bb0] truncate">Pick a track</p>
       </div>
     </div>
-    <div class="flex items-center gap-4">
-      <button onclick="togglePlay()" class="w-8 h-8 rounded-full bg-[#2481cc] text-white flex items-center justify-center">
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openAddToPlaylistModal(currentTrack)" title="Playlist" class="w-8 h-8 rounded-full bg-[#0e1621] text-[#8b9bb0] flex items-center justify-center">
+        <i class="fa-solid fa-folder-plus text-xs"></i>
+      </button>
+      <button onclick="toggleFavorite(currentTrack)" title="Top 3" class="w-8 h-8 rounded-full bg-[#0e1621] text-[#8b9bb0] flex items-center justify-center">
+        <i id="player-fav-icon" class="fa-regular fa-heart text-xs"></i>
+      </button>
+      <button onclick="togglePlay()" class="w-9 h-9 rounded-full bg-[#2481cc] text-white flex items-center justify-center">
         <i id="play-btn-icon" class="fa-solid fa-play text-xs"></i>
       </button>
-      <audio id="audio-element" ontimeupdate="updateProgress()" onended="onTrackEnded()"></audio>
     </div>
-    <!-- Progress bar -->
-    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gray-700">
+    <audio id="audio-element" ontimeupdate="updateProgress()" onended="onTrackEnded()"></audio>
+    <div class="absolute top-0 left-0 right-0 h-[2px] bg-[#24303f]">
       <div id="player-progress" class="h-full bg-[#2481cc] w-0"></div>
     </div>
   </div>
 
-  <!-- Bottom Navigation Bar (تب‌های پایین) -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-[#17212b] border-t border-[#24303f] flex justify-around py-2 z-30">
-    <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center text-[#2481cc]" id="btn-home">
-      <i class="fa-solid fa-house text-sm mb-0.5"></i>
-      <span class="text-[10px]">خانه</span>
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 h-[58px] bg-[#17212b] border-t border-[#24303f] flex justify-around items-center z-30">
+    <button onclick="switchTab('home')" id="btn-home" class="nav-btn flex flex-col items-center gap-0.5 text-[#2481cc]">
+      <i class="fa-solid fa-house text-sm"></i>
+      <span id="nav-home" class="text-[10px]">Home</span>
     </button>
-    <button onclick="switchTab('reels')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-reels">
-      <i class="fa-solid fa-film text-sm mb-0.5"></i>
-      <span class="text-[10px]">Reels</span>
+    <button onclick="switchTab('playlists')" id="btn-playlists" class="nav-btn flex flex-col items-center gap-0.5 text-[#8b9bb0]">
+      <i class="fa-solid fa-folder text-sm"></i>
+      <span id="nav-playlists" class="text-[10px]">Playlists</span>
     </button>
-    <button onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-friends">
-      <i class="fa-solid fa-user-group text-sm mb-0.5"></i>
-      <span class="text-[10px]">Friends</span>
+    <button onclick="switchTab('friends')" id="btn-friends" class="nav-btn flex flex-col items-center gap-0.5 text-[#8b9bb0]">
+      <i class="fa-solid fa-user-group text-sm"></i>
+      <span id="nav-friends" class="text-[10px]">Friends</span>
     </button>
-    <button onclick="switchTab('leaderboard')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-leaderboard">
-      <i class="fa-solid fa-ranking-star text-sm mb-0.5"></i>
-      <span class="text-[10px]">Leaderboard</span>
-    </button>
-    <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-profile">
-      <i class="fa-solid fa-user text-sm mb-0.5"></i>
-      <span class="text-[10px]">Profile</span>
+    <button onclick="switchTab('profile')" id="btn-profile" class="nav-btn flex flex-col items-center gap-0.5 text-[#8b9bb0]">
+      <i class="fa-solid fa-user text-sm"></i>
+      <span id="nav-profile" class="text-[10px]">Profile</span>
     </button>
   </nav>
 
+  <!-- Simple Modal -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-4" onclick="closeModal(event)">
+    <div id="modal-content" class="bg-[#17212b] border border-[#24303f] w-full max-w-sm rounded-2xl p-4 space-y-3" onclick="event.stopPropagation()"></div>
+  </div>
+
   <script>
-    // Initialize Telegram WebApp
+    // ---------- i18n Dictionary (EN / FA / RU / PL) ----------
+    const I18N = {
+      en: {
+        dir: 'ltr', search: 'Search music...', trending: 'Trending Now', refresh: 'Refresh',
+        recommended: 'Recommended for You', recent: 'Recently Played', clear: 'Clear',
+        playlists: 'My Playlists', newFolder: 'New folder name...', create: 'Create',
+        friends: 'Friends', add: 'Add', remove: 'Remove', pending: 'Pending', accepted: 'Friend',
+        friendsNote: 'Requests work locally in preview. Connect the backend API for real Telegram bot confirmations.',
+        top3: 'Top 3 Favorites', settings: 'Settings', lang: 'Language',
+        hidePlaying: "Hide what I'm listening to", autoplay: 'Autoplay next track',
+        reset: 'Reset local app data', free: 'Free User', premium: 'Premium User',
+        navHome: 'Home', navPlaylists: 'Playlists', navFriends: 'Friends', navProfile: 'Profile',
+        notPlaying: 'Not playing', pickTrack: 'Pick a track', emptyRecent: 'No tracks played yet.',
+        emptyPlaylists: 'No folders yet. Create your first playlist!', emptyFavorites: 'Tap the heart on a track to pin up to 3 favorites.',
+        choosePlaylist: 'Add to playlist', max3: 'You can only keep 3 favorite tracks.', hiddenStatus: 'Listening status hidden'
+      },
+      fa: {
+        dir: 'rtl', search: 'جستجوی موزیک...', trending: 'ترندهای الان', refresh: 'بروزرسانی',
+        recommended: 'پیشنهادی برای شما', recent: 'اخیراً پخش شده', clear: 'پاک کردن',
+        playlists: 'پلی‌لیست‌های من', newFolder: 'نام پوشه جدید...', create: 'ساختن',
+        friends: 'دوستان', add: 'افزودن', remove: 'حذف', pending: 'در انتظار تایید', accepted: 'دوست',
+        friendsNote: 'در نسخه تست درخواست‌ها محلی ذخیره می‌شوند. برای تایید واقعی در بات تلگرام، بک‌اند را وصل کنید.',
+        top3: '۳ موزیک مورد علاقه', settings: 'تنظیمات', lang: 'زبان برنامه',
+        hidePlaying: 'مخفی کردن موزیک در حال پخش', autoplay: 'پخش خودکار آهنگ بعدی',
+        reset: 'پاک کردن اطلاعات محلی', free: 'کاربر عادی', premium: 'کاربر پریمیوم',
+        navHome: 'خانه', navPlaylists: 'پلی‌لیست', navFriends: 'دوستان', navProfile: 'پروفایل',
+        notPlaying: 'در حال پخش نیست', pickTrack: 'آهنگی انتخاب کنید', emptyRecent: 'هنوز موزیکی پخش نشده.',
+        emptyPlaylists: 'هنوز پوشه‌ای نساخته‌اید.', emptyFavorites: 'روی قلب کنار آهنگ بزنید تا حداکثر ۳ آهنگ سنجاق شود.',
+        choosePlaylist: 'افزودن به پلی‌لیست', max3: 'فقط می‌توانید ۳ موزیک مورد علاقه داشته باشید.', hiddenStatus: 'وضعیت پخش مخفی است'
+      },
+      ru: {
+        dir: 'ltr', search: 'Поиск музыки...', trending: 'Сейчас в тренде', refresh: 'Обновить',
+        recommended: 'Рекомендации для вас', recent: 'Недавно прослушанные', clear: 'Очистить',
+        playlists: 'Мои плейлисты', newFolder: 'Название папки...', create: 'Создать',
+        friends: 'Друзья', add: 'Добавить', remove: 'Удалить', pending: 'Ожидает', accepted: 'Друг',
+        friendsNote: 'В превью запросы локальные. Подключите бэкенд для подтверждения через Telegram-бота.',
+        top3: 'Топ-3 любимых трека', settings: 'Настройки', lang: 'Язык',
+        hidePlaying: 'Скрыть, что я слушаю', autoplay: 'Автовоспроизведение',
+        reset: 'Сбросить локальные данные', free: 'Обычный', premium: 'Премиум',
+        navHome: 'Главная', navPlaylists: 'Плейлисты', navFriends: 'Друзья', navProfile: 'Профиль',
+        notPlaying: 'Не играет', pickTrack: 'Выберите трек', emptyRecent: 'История пуста.',
+        emptyPlaylists: 'Папок пока нет.', emptyFavorites: 'Нажмите на сердце, чтобы добавить до 3 треков.',
+        choosePlaylist: 'Добавить в плейлист', max3: 'Можно выбрать только 3 любимых трека.', hiddenStatus: 'Статус скрыт'
+      },
+      pl: {
+        dir: 'ltr', search: 'Szukaj muzyki...', trending: 'Na czasie', refresh: 'Odśwież',
+        recommended: 'Polecane dla Ciebie', recent: 'Ostatnio odtwarzane', clear: 'Wyczyść',
+        playlists: 'Moje playlisty', newFolder: 'Nazwa folderu...', create: 'Utwórz',
+        friends: 'Znajomi', add: 'Dodaj', remove: 'Usuń', pending: 'Oczekuje', accepted: 'Znajomy',
+        friendsNote: 'W wersji testowej zaproszenia są lokalne. Podłącz backend do potwierdzeń w bocie Telegram.',
+        top3: 'Top 3 ulubione', settings: 'Ustawienia', lang: 'Język',
+        hidePlaying: 'Ukryj, czego słucham', autoplay: 'Autoodtwarzanie następnego',
+        reset: 'Zresetuj lokalne dane', free: 'Darmowy', premium: 'Premium',
+        navHome: 'Start', navPlaylists: 'Playlisty', navFriends: 'Znajomi', navProfile: 'Profil',
+        notPlaying: 'Nic nie gra', pickTrack: 'Wybierz utwór', emptyRecent: 'Brak ostatnich utworów.',
+        emptyPlaylists: 'Brak folderów.', emptyFavorites: 'Kliknij serce, aby przypiąć maksymalnie 3 utwory.',
+        choosePlaylist: 'Dodaj do playlisty', max3: 'Możesz mieć tylko 3 ulubione utwory.', hiddenStatus: 'Status ukryty'
+      }
+    };
+
+    // ---------- Telegram Init ----------
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
+    const tgUser = tg.initDataUnsafe?.user || { first_name: 'Demo', last_name: 'User', username: 'demo_user', language_code: 'en' };
 
-    // Set user info from Telegram
-    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      const user = tg.initDataUnsafe.user;
-      const name = `${user.first_name} ${user.last_name || ''}`.trim();
-      document.getElementById('user-name').innerText = name;
-      document.getElementById('profile-name').innerText = name;
-      document.getElementById('user-avatar').innerText = user.first_name[0];
-      document.getElementById('profile-avatar').innerText = user.first_name[0];
-      document.getElementById('profile-username').innerText = `@${user.username || 'user'}`;
-    }
+    // ---------- State ----------
+    const storage = {
+      get: (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } },
+      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+    };
 
-    const audio = document.getElementById('audio-element');
+    let settings = storage.get('vs_settings', { langPref: 'auto', hidePlaying: false, autoplay: true, plan: 'free' });
+    let recent = storage.get('vs_recent', []);
+    let playlists = storage.get('vs_playlists', []); // [{id, name, tracks:[]}]
+    let favorites = storage.get('vs_favorites', []); // max 3 tracks
+    let friends = storage.get('vs_friends', []); // [{username, status:'pending'|'accepted', top3:[], nowPlaying}]
+    let currentQueue = [];
     let currentTrack = null;
-    let recentlyPlayed = JSON.parse(localStorage.getItem('recentlyPlayed') || '[]');
+    const audio = document.getElementById('audio-element');
 
-    // Switch Tabs function
-    function switchTab(tabId) {
+    function getActiveLang() {
+      if (settings.langPref && settings.langPref !== 'auto') return settings.langPref;
+      const sys = (tgUser.language_code || navigator.language || 'en').slice(0, 2).toLowerCase();
+      return I18N[sys] ? sys : 'en';
+    }
+    const t = (key) => I18N[getActiveLang()][key] || I18N.en[key] || key;
+
+    function applyLanguage() {
+      const lang = getActiveLang();
+      const dict = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dict.dir;
+      document.getElementById('search-input').placeholder = dict.search;
+      document.getElementById('t-trending').innerText = dict.trending;
+      document.getElementById('t-refresh').innerText = dict.refresh;
+      document.getElementById('t-recommended').innerText = dict.recommended;
+      document.getElementById('t-recent').innerText = dict.recent;
+      document.getElementById('t-clear').innerText = dict.clear;
+      document.getElementById('t-playlists-title').innerText = dict.playlists;
+      document.getElementById('playlist-name-input').placeholder = dict.newFolder;
+      document.getElementById('t-create-folder').innerText = dict.create;
+      document.getElementById('t-friends-title').innerText = dict.friends;
+      document.getElementById('t-add-friend').innerText = dict.add;
+      document.getElementById('t-friends-note').innerText = dict.friendsNote;
+      document.getElementById('t-top3').innerText = dict.top3;
+      document.getElementById('t-settings').innerText = dict.settings;
+      document.getElementById('t-lang-label').innerText = dict.lang;
+      document.getElementById('t-hide-playing').innerText = dict.hidePlaying;
+      document.getElementById('t-autoplay').innerText = dict.autoplay;
+      document.getElementById('t-reset-data').innerText = dict.reset;
+      document.getElementById('nav-home').innerText = dict.navHome;
+      document.getElementById('nav-playlists').innerText = dict.navPlaylists;
+      document.getElementById('nav-friends').innerText = dict.navFriends;
+      document.getElementById('nav-profile').innerText = dict.navProfile;
+      document.getElementById('profile-plan').innerText = settings.plan === 'premium' ? dict.premium : dict.free;
+      if (!currentTrack) {
+        document.getElementById('player-title').innerText = dict.notPlaying;
+        document.getElementById('player-artist').innerText = dict.pickTrack;
+      }
+      document.getElementById('lang-select').value = settings.langPref;
+      document.getElementById('setting-hide-playing').checked = !!settings.hidePlaying;
+      document.getElementById('setting-autoplay').checked = !!settings.autoplay;
+      renderAll();
+    }
+
+    function changeLanguage(val) {
+      settings.langPref = val;
+      storage.set('vs_settings', settings);
+      applyLanguage();
+    }
+
+    function saveSettings() {
+      settings.hidePlaying = document.getElementById('setting-hide-playing').checked;
+      settings.autoplay = document.getElementById('setting-autoplay').checked;
+      storage.set('vs_settings', settings);
+    }
+
+    function resetLocalData() {
+      ['vs_recent', 'vs_playlists', 'vs_favorites', 'vs_friends'].forEach(k => localStorage.removeItem(k));
+      recent = []; playlists = []; favorites = []; friends = [];
+      renderAll();
+    }
+
+    // ---------- Navigation ----------
+    function switchTab(id) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => btn.className = 'nav-btn flex flex-col items-center text-gray-400');
-      document.getElementById(`btn-${tabId}`).className = 'nav-btn flex flex-col items-center text-[#2481cc]';
-
-      if (tabId !== 'reels') {
-        const reelVid = document.getElementById('reel-player');
-        reelVid.pause();
-        document.getElementById('reel-play-icon').className = 'fa-solid fa-play';
-      }
+      document.getElementById(`tab-${id}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-[#2481cc]');
+        btn.classList.add('text-[#8b9bb0]');
+      });
+      const active = document.getElementById(`btn-${id}`);
+      active.classList.remove('text-[#8b9bb0]');
+      active.classList.add('text-[#2481cc]');
     }
 
-    // Fetch from iTunes Search API
-    async function fetchNewMusics(query = 'pop') {
-      const container = document.getElementById('new-musics-container');
-      container.innerHTML = '<div class="text-xs text-gray-400 py-4">در حال بارگذاری...</div>';
+    // ---------- Music Fetching (iTunes API) ----------
+    async function fetchTracks(query, limit = 10) {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=${limit}`);
+      const data = await res.json();
+      return (data.results || []).filter(r => r.previewUrl);
+    }
+
+    async function loadHome(customQuery = null) {
+      const trendEl = document.getElementById('trending-container');
+      const recEl = document.getElementById('recommended-container');
+      trendEl.innerHTML = '<div class="text-xs text-[#8b9bb0] py-3">...</div>';
+      recEl.innerHTML = '<div class="text-xs text-[#8b9bb0] py-3">...</div>';
+
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=10`);
-        const data = await res.json();
-        container.innerHTML = '';
-        if (!data.results.length) {
-          container.innerHTML = '<div class="text-xs text-gray-400 py-4">موزیکی پیدا نشد</div>';
-          return;
-        }
-        data.results.forEach(track => {
-          const card = document.createElement('div');
-          card.className = 'min-w-[110px] w-[110px] bg-[#17212b] p-2 rounded-xl cursor-pointer flex flex-col gap-1';
-          card.onclick = () => playTrack(track);
-          card.innerHTML = `
-            <div class="relative group">
-              <img src="${track.artworkUrl100.replace('100x100bb', '200x200bb')}" class="w-full aspect-square object-cover rounded-lg">
-              <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
-                <i class="fa-solid fa-play text-white text-sm"></i>
-              </div>
-            </div>
-            <h4 class="text-[11px] font-bold text-white truncate text-right">${track.trackName}</h4>
-            <p class="text-[9px] text-gray-400 truncate text-right">${track.artistName}</p>
-          `;
-          container.appendChild(card);
-        });
-      } catch (err) {
-        container.innerHTML = '<div class="text-xs text-red-400 py-4">خطا در دریافت اطلاعات</div>';
+        const trendingQuery = customQuery || 'top hits 2026';
+        const trending = await fetchTracks(trendingQuery, 10);
+        currentQueue = trending;
+        renderTrackRow(trendEl, trending);
+
+        // Simple taste-based recommendation using last played artist or genre
+        const tasteSeed = recent[0]?.artistName || recent[0]?.primaryGenreName || 'indie pop';
+        document.getElementById('rec-tag').innerText = recent[0]?.artistName ? `For ${recent[0].artistName}` : 'Mix';
+        const recs = await fetchTracks(tasteSeed, 10);
+        renderTrackRow(recEl, recs);
+      } catch {
+        trendEl.innerHTML = '<div class="text-xs text-red-400 py-3">Network error</div>';
+        recEl.innerHTML = '';
       }
     }
 
-    // Play Track function
+    function renderTrackRow(container, tracks) {
+      container.innerHTML = '';
+      if (!tracks.length) {
+        container.innerHTML = `<div class="text-xs text-[#8b9bb0] py-3">${t('emptyRecent')}</div>`;
+        return;
+      }
+      tracks.forEach(track => {
+        const card = document.createElement('div');
+        card.className = 'min-w-[118px] w-[118px] bg-[#17212b] border border-[#24303f] p-2 rounded-xl flex flex-col gap-1.5 shrink-0';
+        const img = (track.artworkUrl100 || '').replace('100x100bb', '200x200bb');
+        card.innerHTML = `
+          <div class="relative cursor-pointer" onclick='playTrackById(${track.trackId})'>
+            <img src="${img}" class="w-full aspect-square object-cover rounded-lg" />
+            <span class="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/65 flex items-center justify-center">
+              <i class="fa-solid fa-play text-[10px] text-white"></i>
+            </span>
+          </div>
+          <h4 class="text-[11px] font-bold truncate">${track.trackName}</h4>
+          <p class="text-[9px] text-[#8b9bb0] truncate">${track.artistName}</p>
+        `;
+        card.dataset.track = JSON.stringify(track);
+        // Save in memory map
+        trackCache[track.trackId] = track;
+        container.appendChild(card);
+      });
+    }
+
+    const trackCache = {};
+
+    function playTrackById(id) {
+      const tr = trackCache[id];
+      if (tr) playTrack(tr);
+    }
+
     function playTrack(track) {
       currentTrack = track;
+      trackCache[track.trackId] = track;
       audio.src = track.previewUrl;
-      audio.play();
-      document.getElementById('play-btn-icon').className = 'fa-solid fa-pause';
+      audio.play().catch(() => {});
+      document.getElementById('play-btn-icon').className = 'fa-solid fa-pause text-xs';
       document.getElementById('player-title').innerText = track.trackName;
       document.getElementById('player-artist').innerText = track.artistName;
-      document.getElementById('player-img').src = track.artworkUrl100.replace('100x100bb', '150x150bb');
+      document.getElementById('player-img').src = (track.artworkUrl100 || '').replace('100x100bb', '150x150bb');
+      updatePlayerFavIcon();
 
-      // Add to Recently Played
-      recentlyPlayed = recentlyPlayed.filter(t => t.trackId !== track.trackId);
-      recentlyPlayed.unshift(track);
-      if (recentlyPlayed.length > 8) recentlyPlayed.pop();
-      localStorage.setItem('recentlyPlayed', JSON.stringify(recentlyPlayed));
-      renderRecentlyPlayed();
+      recent = recent.filter(x => x.trackId !== track.trackId);
+      recent.unshift(track);
+      recent = recent.slice(0, 12);
+      storage.set('vs_recent', recent);
+      renderRecent();
     }
 
     function togglePlay() {
       if (!currentTrack) return;
       if (audio.paused) {
         audio.play();
-        document.getElementById('play-btn-icon').className = 'fa-solid fa-pause';
+        document.getElementById('play-btn-icon').className = 'fa-solid fa-pause text-xs';
       } else {
         audio.pause();
-        document.getElementById('play-btn-icon').className = 'fa-solid fa-play';
+        document.getElementById('play-btn-icon').className = 'fa-solid fa-play text-xs';
       }
     }
 
     function updateProgress() {
       if (audio.duration) {
-        const percent = (audio.currentTime / audio.duration) * 100;
-        document.getElementById('player-progress').style.width = `${percent}%`;
+        document.getElementById('player-progress').style.width = `${(audio.currentTime / audio.duration) * 100}%`;
       }
     }
 
     function onTrackEnded() {
-      document.getElementById('play-btn-icon').className = 'fa-solid fa-play';
+      document.getElementById('play-btn-icon').className = 'fa-solid fa-play text-xs';
+      if (settings.autoplay && currentQueue.length && currentTrack) {
+        const idx = currentQueue.findIndex(x => x.trackId === currentTrack.trackId);
+        const next = currentQueue[(idx + 1) % currentQueue.length];
+        if (next) playTrack(next);
+      }
     }
 
-    function renderRecentlyPlayed() {
-      const container = document.getElementById('recently-played-container');
-      if (!recentlyPlayed.length) {
-        container.innerHTML = '<div class="text-xs text-gray-400 py-4">هنوز موزیکی پخش نشده است.</div>';
+    function renderRecent() {
+      renderTrackRow(document.getElementById('recent-container'), recent);
+    }
+
+    function clearRecent() {
+      recent = [];
+      storage.set('vs_recent', recent);
+      renderRecent();
+    }
+
+    // ---------- Top 3 Favorites ----------
+    function isFav(track) {
+      return track && favorites.some(f => f.trackId === track.trackId);
+    }
+
+    function updatePlayerFavIcon() {
+      const icon = document.getElementById('player-fav-icon');
+      icon.className = isFav(currentTrack) ? 'fa-solid fa-heart text-xs text-red-500' : 'fa-regular fa-heart text-xs';
+    }
+
+    function toggleFavorite(track) {
+      if (!track) return;
+      if (isFav(track)) {
+        favorites = favorites.filter(f => f.trackId !== track.trackId);
+      } else {
+        if (favorites.length >= 3) {
+          alert(t('max3'));
+          return;
+        }
+        favorites.push(track);
+      }
+      storage.set('vs_favorites', favorites);
+      updatePlayerFavIcon();
+      renderFavorites();
+    }
+
+    function renderFavorites() {
+      document.getElementById('top3-count').innerText = `${favorites.length}/3`;
+      const el = document.getElementById('favorites-list');
+      if (!favorites.length) {
+        el.innerHTML = `<p class="text-xs text-[#8b9bb0]">${t('emptyFavorites')}</p>`;
         return;
       }
-      container.innerHTML = '';
-      recentlyPlayed.forEach(track => {
-        const card = document.createElement('div');
-        card.className = 'min-w-[110px] w-[110px] bg-[#17212b] p-2 rounded-xl cursor-pointer flex flex-col gap-1';
-        card.onclick = () => playTrack(track);
-        card.innerHTML = `
-          <img src="${track.artworkUrl100.replace('100x100bb', '200x200bb')}" class="w-full aspect-square object-cover rounded-lg">
-          <h4 class="text-[11px] font-bold text-white truncate text-right">${track.trackName}</h4>
-          <p class="text-[9px] text-gray-400 truncate text-right">${track.artistName}</p>
+      el.innerHTML = favorites.map(tr => {
+        trackCache[tr.trackId] = tr;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-[#0e1621] p-2 rounded-xl border border-[#24303f]">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="playTrackById(${tr.trackId})">
+              <img src="${tr.artworkUrl100}" class="w-9 h-9 rounded-lg object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${tr.trackName}</p>
+                <p class="text-[10px] text-[#8b9bb0] truncate">${tr.artistName}</p>
+              </div>
+            </div>
+            <button onclick="removeFavorite(${tr.trackId})" class="text-red-400 text-xs px-2"><i class="fa-solid fa-xmark"></i></button>
+          </div>
         `;
-        container.appendChild(card);
-      });
-      document.getElementById('profile-listened-count').innerText = recentlyPlayed.length;
+      }).join('');
     }
 
-    function clearRecentlyPlayed() {
-      recentlyPlayed = [];
-      localStorage.removeItem('recentlyPlayed');
-      renderRecentlyPlayed();
+    function removeFavorite(id) {
+      favorites = favorites.filter(f => f.trackId !== id);
+      storage.set('vs_favorites', favorites);
+      updatePlayerFavIcon();
+      renderFavorites();
     }
 
-    // Reels Play toggle
-    function toggleReelPlay() {
-      const vid = document.getElementById('reel-player');
-      const icon = document.getElementById('reel-play-icon');
-      if (vid.paused) {
-        vid.play();
-        icon.className = 'fa-solid fa-pause';
+    // ---------- Playlists (Folders) ----------
+    function createPlaylist() {
+      const input = document.getElementById('playlist-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+      playlists.unshift({ id: Date.now(), name, tracks: [] });
+      storage.set('vs_playlists', playlists);
+      input.value = '';
+      renderPlaylists();
+    }
+
+    function deletePlaylist(id) {
+      playlists = playlists.filter(p => p.id !== id);
+      storage.set('vs_playlists', playlists);
+      renderPlaylists();
+    }
+
+    function removeTrackFromPlaylist(pid, tid) {
+      const pl = playlists.find(p => p.id === pid);
+      if (!pl) return;
+      pl.tracks = pl.tracks.filter(x => x.trackId !== tid);
+      storage.set('vs_playlists', playlists);
+      renderPlaylists();
+    }
+
+    function openAddToPlaylistModal(track) {
+      if (!track) return;
+      const box = document.getElementById('modal-content');
+      if (!playlists.length) {
+        box.innerHTML = `
+          <h4 class="text-sm font-bold">${t('choosePlaylist')}</h4>
+          <p class="text-xs text-[#8b9bb0]">${t('emptyPlaylists')}</p>
+          <button onclick="closeModal()" class="w-full py-2 text-xs bg-[#2481cc] rounded-xl">OK</button>
+        `;
       } else {
-        vid.pause();
-        icon.className = 'fa-solid fa-play';
+        box.innerHTML = `
+          <h4 class="text-sm font-bold">${t('choosePlaylist')}</h4>
+          <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${playlists.map(p => `
+              <button onclick="addTrackToPlaylist(${p.id}, ${track.trackId})"
+                class="w-full text-left px-3 py-2.5 bg-[#0e1621] border border-[#24303f] rounded-xl text-xs flex justify-between items-center">
+                <span><i class="fa-solid fa-folder text-[#2481cc] mr-2"></i>${p.name}</span>
+                <span class="text-[#8b9bb0]">${p.tracks.length}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
       }
+      document.getElementById('modal-overlay').classList.remove('hidden');
     }
 
-    // Search event
-    document.getElementById('search-input').addEventListener('keypress', function(e) {
+    function addTrackToPlaylist(pid, tid) {
+      const pl = playlists.find(p => p.id === pid);
+      const tr = trackCache[tid];
+      if (pl && tr && !pl.tracks.some(x => x.trackId === tid)) {
+        pl.tracks.push(tr);
+        storage.set('vs_playlists', playlists);
+        renderPlaylists();
+      }
+      closeModal();
+    }
+
+    function renderPlaylists() {
+      const el = document.getElementById('playlists-list');
+      if (!playlists.length) {
+        el.innerHTML = `<p class="text-xs text-[#8b9bb0] text-center py-6">${t('emptyPlaylists')}</p>`;
+        return;
+      }
+      el.innerHTML = playlists.map(p => `
+        <div class="bg-[#17212b] border border-[#24303f] rounded-2xl p-3 space-y-2">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-folder text-[#2481cc]"></i>
+              <h4 class="text-sm font-bold">${p.name}</h4>
+              <span class="text-[10px] text-[#8b9bb0]">(${p.tracks.length})</span>
+            </div>
+            <button onclick="deletePlaylist(${p.id})" class="text-red-400 text-xs px-2"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div class="space-y-1.5">
+            ${p.tracks.map(tr => {
+              trackCache[tr.trackId] = tr;
+              return `
+                <div class="flex items-center justify-between bg-[#0e1621] p-2 rounded-xl text-xs">
+                  <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="playTrackById(${tr.trackId})">
+                    <img src="${tr.artworkUrl100}" class="w-8 h-8 rounded object-cover shrink-0" />
+                    <div class="min-w-0">
+                      <p class="truncate font-medium">${tr.trackName}</p>
+                      <p class="text-[10px] text-[#8b9bb0] truncate">${tr.artistName}</p>
+                    </div>
+                  </div>
+                  <button onclick="removeTrackFromPlaylist(${p.id}, ${tr.trackId})" class="text-[#8b9bb0] hover:text-red-400 px-2"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ---------- Friends ----------
+    function sendFriendRequest() {
+      const input = document.getElementById('friend-username-input');
+      const raw = input.value.trim().replace(/^@/, '');
+      if (!raw) return;
+      if (friends.some(f => f.username.toLowerCase() === raw.toLowerCase())) return;
+      friends.unshift({ username: raw, status: 'pending', top3: [], nowPlaying: null });
+      storage.set('vs_friends', friends);
+      input.value = '';
+      renderFriends();
+    }
+
+    function removeFriend(username) {
+      friends = friends.filter(f => f.username !== username);
+      storage.set('vs_friends', friends);
+      renderFriends();
+    }
+
+    function openFriendProfile(username) {
+      const f = friends.find(x => x.username === username);
+      if (!f) return;
+      const box = document.getElementById('modal-content');
+      box.innerHTML = `
+        <div class="text-center space-y-1">
+          <div class="w-12 h-12 rounded-full bg-[#2481cc] mx-auto flex items-center justify-center font-bold">${f.username[0].toUpperCase()}</div>
+          <h4 class="text-sm font-bold">@${f.username}</h4>
+          <p class="text-[11px] text-[#8b9bb0]">${f.nowPlaying || t('hiddenStatus')}</p>
+        </div>
+        <div class="pt-2 border-t border-[#24303f] space-y-1.5">
+          <p class="text-xs font-bold">${t('top3')}</p>
+          ${f.top3?.length ? f.top3.map(x => `<p class="text-xs text-[#d6e0ec]">• ${x}</p>`).join('') : `<p class="text-xs text-[#8b9bb0]">—</p>`}
+        </div>
+        <button onclick="closeModal()" class="w-full py-2 text-xs bg-[#2481cc] rounded-xl">OK</button>
+      `;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function renderFriends() {
+      const el = document.getElementById('friends-list');
+      if (!friends.length) {
+        el.innerHTML = `<p class="text-xs text-[#8b9bb0] text-center py-6">—</p>`;
+        return;
+      }
+      el.innerHTML = friends.map(f => `
+        <div class="bg-[#17212b] border border-[#24303f] p-3 rounded-xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="openFriendProfile('${f.username}')">
+            <div class="w-9 h-9 rounded-full bg-[#2481cc]/20 text-[#2481cc] flex items-center justify-center font-bold text-xs shrink-0">
+              ${f.username[0].toUpperCase()}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">@${f.username}</p>
+              <p class="text-[10px] ${f.status === 'accepted' ? 'text-emerald-400' : 'text-amber-400'}">
+                ${f.status === 'accepted' ? t('accepted') : t('pending')}
+              </p>
+            </div>
+          </div>
+          <button onclick="removeFriend('${f.username}')" class="text-red-400 text-xs px-2 py-1 rounded-lg bg-[#0e1621]">
+            ${t('remove')}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function renderAll() {
+      renderRecent();
+      renderPlaylists();
+      renderFriends();
+      renderFavorites();
+    }
+
+    // ---------- Events & Boot ----------
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
-        fetchNewMusics(this.value || 'pop');
+        switchTab('home');
+        loadHome(e.target.value.trim() || 'top hits 2026');
       }
     });
 
-    // On Load
     window.onload = () => {
-      fetchNewMusics('pop');
-      renderRecentlyPlayed();
+      const fullName = `${tgUser.first_name || 'User'} ${tgUser.last_name || ''}`.trim();
+      document.getElementById('profile-name').innerText = fullName;
+      document.getElementById('profile-username').innerText = `@${tgUser.username || 'user'}`;
+      document.getElementById('header-avatar').innerText = fullName[0].toUpperCase();
+      document.getElementById('profile-avatar').innerText = fullName[0].toUpperCase();
+      applyLanguage();
+      loadHome();
     };
   </script>
 </body>
