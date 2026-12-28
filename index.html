@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Social Music Mini App</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS for UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--tg-theme-bg-color, #0e1621);
+      color: var(--tg-theme-text-color, #ffffff);
+    }
+    /* Telegram Theme Variables Fallback */
+    :root {
+      --tg-theme-bg-color: #0e1621;
+      --tg-theme-secondary-bg-color: #17212b;
+      --tg-theme-text-color: #ffffff;
+      --tg-theme-hint-color: #708499;
+      --tg-theme-button-color: #2481cc;
+      --tg-theme-button-text-color: #ffffff;
+    }
+    /* Hide scrollbars but allow scrolling */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden select-none">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between px-4 py-3 bg-[#17212b] border-b border-[#24303f]">
+    <div class="flex items-center gap-2">
+      <div id="user-avatar" class="w-8 h-8 rounded-full bg-[#2481cc] flex items-center justify-center font-bold text-sm text-white">M</div>
+      <span id="user-name" class="font-bold text-sm">موزیک اجتماعی</span>
+    </div>
+    <div class="relative w-1/2 max-w-[200px]">
+      <input type="text" id="search-input" placeholder="جستجوی موزیک..." 
+        class="w-full bg-[#0e1621] text-xs text-white rounded-full py-2 pl-3 pr-8 focus:outline-none border border-[#24303f] text-right">
+      <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-gray-400 text-xs"></i>
+    </div>
+  </header>
+
+  <!-- Main Content Scroll Area -->
+  <main class="flex-1 overflow-y-auto px-4 py-4 pb-36 no-scrollbar">
+    
+    <!-- Tab 1: Home (Default) -->
+    <div id="tab-home" class="tab-content space-y-6">
+      
+      <!-- Section: New Musics -->
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-base font-bold text-white">موزیک‌های جدید (New Musics)</h2>
+          <span class="text-xs text-[#2481cc] cursor-pointer" onclick="fetchNewMusics('pop')">بروزرسانی</span>
+        </div>
+        <div id="new-musics-container" class="flex gap-4 overflow-x-auto no-scrollbar pb-2">
+          <!-- Loading placeholder -->
+          <div class="text-xs text-gray-400 py-4">در حال بارگذاری...</div>
+        </div>
+      </div>
+
+      <!-- Section: Recently Played -->
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-base font-bold text-white">اخیراً پخش شده (Recently played)</h2>
+          <span class="text-xs text-gray-400 cursor-pointer" onclick="clearRecentlyPlayed()">پاک کردن</span>
+        </div>
+        <div id="recently-played-container" class="flex gap-4 overflow-x-auto no-scrollbar pb-2">
+          <div class="text-xs text-gray-400 py-4">هنوز موزیکی پخش نشده است.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Reels -->
+    <div id="tab-reels" class="tab-content hidden space-y-4">
+      <h2 class="text-lg font-bold text-white mb-2">ویدیوهای کوتاه (Reels)</h2>
+      <div class="space-y-4">
+        <div class="bg-[#17212b] rounded-xl overflow-hidden relative aspect-[9/16] max-h-[450px] mx-auto flex items-center justify-center">
+          <video class="w-full h-full object-cover" src="https://assets.mixkit.co/videos/preview/mixkit-girl-listening-to-music-with-headphones-40026-large.mp4" loop muted playsinline id="reel-player"></video>
+          <div class="absolute bottom-4 right-4 text-white text-right z-10">
+            <h4 class="font-bold text-sm">@alireza_music</h4>
+            <p class="text-xs text-gray-300">چالش آهنگ جدید! 🔥🎧</p>
+          </div>
+          <div class="absolute right-4 bottom-24 flex flex-col items-center gap-4 text-white z-10">
+            <button onclick="toggleReelPlay()" class="bg-[#2481cc] w-10 h-10 rounded-full flex items-center justify-center"><i class="fa-solid fa-play" id="reel-play-icon"></i></button>
+            <div class="text-center"><i class="fa-solid fa-heart text-red-500 text-lg"></i><span class="block text-[10px]">1.2K</span></div>
+            <div class="text-center"><i class="fa-solid fa-comment text-white text-lg"></i><span class="block text-[10px]">84</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Friends -->
+    <div id="tab-friends" class="tab-content hidden space-y-4">
+      <h2 class="text-lg font-bold text-white mb-2">دوستان (Friends)</h2>
+      <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between mb-2">
+        <input type="text" placeholder="آیدی تلگرام دوستت را اضافه کن..." class="bg-[#0e1621] text-xs rounded-lg px-3 py-2 text-right w-3/4 focus:outline-none">
+        <button class="bg-[#2481cc] text-white text-xs px-3 py-2 rounded-lg">افزودن</button>
+      </div>
+      <div class="space-y-2">
+        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
+          <span class="text-xs text-emerald-400">در حال گوش دادن به: Blinding Lights</span>
+          <div class="flex items-center gap-2">
+            <div class="text-right"><h4 class="text-xs font-bold">سارا احمدی</h4><p class="text-[10px] text-gray-400">@sara_ah</p></div>
+            <div class="w-8 h-8 rounded-full bg-pink-500 flex items-center justify-center text-xs">S</div>
+          </div>
+        </div>
+        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
+          <span class="text-xs text-gray-400">۲ ساعت پیش</span>
+          <div class="flex items-center gap-2">
+            <div class="text-right"><h4 class="text-xs font-bold">امیررضا</h4><p class="text-[10px] text-gray-400">@amir_reza</p></div>
+            <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-xs">A</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Leaderboard -->
+    <div id="tab-leaderboard" class="tab-content hidden space-y-4">
+      <h2 class="text-lg font-bold text-white mb-2">جدول برترین‌ها (Leaderboard)</h2>
+      <div class="bg-gradient-to-r from-[#2481cc] to-[#1a5f96] p-4 rounded-xl text-center text-white mb-4">
+        <i class="fa-solid fa-trophy text-3xl text-yellow-400 mb-1"></i>
+        <h3 class="text-sm font-bold">فعال‌ترین شنوندگان این هفته</h3>
+      </div>
+      <div class="space-y-2">
+        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
+          <span class="text-xs text-yellow-400 font-bold">۱۴۲ قطعه (رتبه ۱)</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold">🥇</span>
+            <div class="text-right"><h4 class="text-xs font-bold">محمد حسین</h4></div>
+          </div>
+        </div>
+        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
+          <span class="text-xs text-gray-300">۱۱۹ قطعه (رتبه ۲)</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold">🥈</span>
+            <div class="text-right"><h4 class="text-xs font-bold">مریم کمالی</h4></div>
+          </div>
+        </div>
+        <div class="bg-[#17212b] p-3 rounded-xl flex items-center justify-between">
+          <span class="text-xs text-gray-300">۹۸ قطعه (رتبه ۳)</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold">🥉</span>
+            <div class="text-right"><h4 class="text-xs font-bold">بردیا</h4></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Profile -->
+    <div id="tab-profile" class="tab-content hidden space-y-4 text-center">
+      <div class="bg-[#17212b] p-6 rounded-xl space-y-3">
+        <div class="w-16 h-16 rounded-full bg-[#2481cc] mx-auto flex items-center justify-center text-2xl font-bold" id="profile-avatar">U</div>
+        <h3 class="text-base font-bold text-white" id="profile-name">کاربر تلگرام</h3>
+        <p class="text-xs text-gray-400" id="profile-username">@username</p>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#24303f]">
+          <div><span class="block text-sm font-bold text-[#2481cc]" id="profile-listened-count">0</span><span class="text-[10px] text-gray-400">شنیده شده</span></div>
+          <div><span class="block text-sm font-bold text-emerald-400">برنز</span><span class="text-[10px] text-gray-400">سطح حساب</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Fixed Bottom Music Player (پلیر ثابت پایین) -->
+  <div id="bottom-player" class="fixed bottom-[56px] left-0 right-0 bg-[#17212b]/95 backdrop-blur-md border-t border-[#24303f] px-4 py-2 flex items-center justify-between z-20 transition-all duration-300 transform translate-y-0">
+    <div class="flex items-center gap-2 overflow-hidden w-2/3">
+      <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-lg object-cover" alt="cover">
+      <div class="text-right truncate w-full">
+        <h4 id="player-title" class="text-xs font-bold text-white truncate">در حال پخش نیست</h4>
+        <p id="player-artist" class="text-[10px] text-gray-400 truncate">آهنگی انتخاب کنید</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <button onclick="togglePlay()" class="w-8 h-8 rounded-full bg-[#2481cc] text-white flex items-center justify-center">
+        <i id="play-btn-icon" class="fa-solid fa-play text-xs"></i>
+      </button>
+      <audio id="audio-element" ontimeupdate="updateProgress()" onended="onTrackEnded()"></audio>
+    </div>
+    <!-- Progress bar -->
+    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gray-700">
+      <div id="player-progress" class="h-full bg-[#2481cc] w-0"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar (تب‌های پایین) -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-[#17212b] border-t border-[#24303f] flex justify-around py-2 z-30">
+    <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center text-[#2481cc]" id="btn-home">
+      <i class="fa-solid fa-house text-sm mb-0.5"></i>
+      <span class="text-[10px]">خانه</span>
+    </button>
+    <button onclick="switchTab('reels')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-reels">
+      <i class="fa-solid fa-film text-sm mb-0.5"></i>
+      <span class="text-[10px]">Reels</span>
+    </button>
+    <button onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-friends">
+      <i class="fa-solid fa-user-group text-sm mb-0.5"></i>
+      <span class="text-[10px]">Friends</span>
+    </button>
+    <button onclick="switchTab('leaderboard')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-leaderboard">
+      <i class="fa-solid fa-ranking-star text-sm mb-0.5"></i>
+      <span class="text-[10px]">Leaderboard</span>
+    </button>
+    <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center text-gray-400 hover:text-white" id="btn-profile">
+      <i class="fa-solid fa-user text-sm mb-0.5"></i>
+      <span class="text-[10px]">Profile</span>
+    </button>
+  </nav>
+
+  <script>
+    // Initialize Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // Set user info from Telegram
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      const user = tg.initDataUnsafe.user;
+      const name = `${user.first_name} ${user.last_name || ''}`.trim();
+      document.getElementById('user-name').innerText = name;
+      document.getElementById('profile-name').innerText = name;
+      document.getElementById('user-avatar').innerText = user.first_name[0];
+      document.getElementById('profile-avatar').innerText = user.first_name[0];
+      document.getElementById('profile-username').innerText = `@${user.username || 'user'}`;
+    }
+
+    const audio = document.getElementById('audio-element');
+    let currentTrack = null;
+    let recentlyPlayed = JSON.parse(localStorage.getItem('recentlyPlayed') || '[]');
+
+    // Switch Tabs function
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.className = 'nav-btn flex flex-col items-center text-gray-400');
+      document.getElementById(`btn-${tabId}`).className = 'nav-btn flex flex-col items-center text-[#2481cc]';
+
+      if (tabId !== 'reels') {
+        const reelVid = document.getElementById('reel-player');
+        reelVid.pause();
+        document.getElementById('reel-play-icon').className = 'fa-solid fa-play';
+      }
+    }
+
+    // Fetch from iTunes Search API
+    async function fetchNewMusics(query = 'pop') {
+      const container = document.getElementById('new-musics-container');
+      container.innerHTML = '<div class="text-xs text-gray-400 py-4">در حال بارگذاری...</div>';
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=10`);
+        const data = await res.json();
+        container.innerHTML = '';
+        if (!data.results.length) {
+          container.innerHTML = '<div class="text-xs text-gray-400 py-4">موزیکی پیدا نشد</div>';
+          return;
+        }
+        data.results.forEach(track => {
+          const card = document.createElement('div');
+          card.className = 'min-w-[110px] w-[110px] bg-[#17212b] p-2 rounded-xl cursor-pointer flex flex-col gap-1';
+          card.onclick = () => playTrack(track);
+          card.innerHTML = `
+            <div class="relative group">
+              <img src="${track.artworkUrl100.replace('100x100bb', '200x200bb')}" class="w-full aspect-square object-cover rounded-lg">
+              <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                <i class="fa-solid fa-play text-white text-sm"></i>
+              </div>
+            </div>
+            <h4 class="text-[11px] font-bold text-white truncate text-right">${track.trackName}</h4>
+            <p class="text-[9px] text-gray-400 truncate text-right">${track.artistName}</p>
+          `;
+          container.appendChild(card);
+        });
+      } catch (err) {
+        container.innerHTML = '<div class="text-xs text-red-400 py-4">خطا در دریافت اطلاعات</div>';
+      }
+    }
+
+    // Play Track function
+    function playTrack(track) {
+      currentTrack = track;
+      audio.src = track.previewUrl;
+      audio.play();
+      document.getElementById('play-btn-icon').className = 'fa-solid fa-pause';
+      document.getElementById('player-title').innerText = track.trackName;
+      document.getElementById('player-artist').innerText = track.artistName;
+      document.getElementById('player-img').src = track.artworkUrl100.replace('100x100bb', '150x150bb');
+
+      // Add to Recently Played
+      recentlyPlayed = recentlyPlayed.filter(t => t.trackId !== track.trackId);
+      recentlyPlayed.unshift(track);
+      if (recentlyPlayed.length > 8) recentlyPlayed.pop();
+      localStorage.setItem('recentlyPlayed', JSON.stringify(recentlyPlayed));
+      renderRecentlyPlayed();
+    }
+
+    function togglePlay() {
+      if (!currentTrack) return;
+      if (audio.paused) {
+        audio.play();
+        document.getElementById('play-btn-icon').className = 'fa-solid fa-pause';
+      } else {
+        audio.pause();
+        document.getElementById('play-btn-icon').className = 'fa-solid fa-play';
+      }
+    }
+
+    function updateProgress() {
+      if (audio.duration) {
+        const percent = (audio.currentTime / audio.duration) * 100;
+        document.getElementById('player-progress').style.width = `${percent}%`;
+      }
+    }
+
+    function onTrackEnded() {
+      document.getElementById('play-btn-icon').className = 'fa-solid fa-play';
+    }
+
+    function renderRecentlyPlayed() {
+      const container = document.getElementById('recently-played-container');
+      if (!recentlyPlayed.length) {
+        container.innerHTML = '<div class="text-xs text-gray-400 py-4">هنوز موزیکی پخش نشده است.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      recentlyPlayed.forEach(track => {
+        const card = document.createElement('div');
+        card.className = 'min-w-[110px] w-[110px] bg-[#17212b] p-2 rounded-xl cursor-pointer flex flex-col gap-1';
+        card.onclick = () => playTrack(track);
+        card.innerHTML = `
+          <img src="${track.artworkUrl100.replace('100x100bb', '200x200bb')}" class="w-full aspect-square object-cover rounded-lg">
+          <h4 class="text-[11px] font-bold text-white truncate text-right">${track.trackName}</h4>
+          <p class="text-[9px] text-gray-400 truncate text-right">${track.artistName}</p>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById('profile-listened-count').innerText = recentlyPlayed.length;
+    }
+
+    function clearRecentlyPlayed() {
+      recentlyPlayed = [];
+      localStorage.removeItem('recentlyPlayed');
+      renderRecentlyPlayed();
+    }
+
+    // Reels Play toggle
+    function toggleReelPlay() {
+      const vid = document.getElementById('reel-player');
+      const icon = document.getElementById('reel-play-icon');
+      if (vid.paused) {
+        vid.play();
+        icon.className = 'fa-solid fa-pause';
+      } else {
+        vid.pause();
+        icon.className = 'fa-solid fa-play';
+      }
+    }
+
+    // Search event
+    document.getElementById('search-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        fetchNewMusics(this.value || 'pop');
+      }
+    });
+
+    // On Load
+    window.onload = () => {
+      fetchNewMusics('pop');
+      renderRecentlyPlayed();
+    };
+  </script>
+</body>
+</html>
