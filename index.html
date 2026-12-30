@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     :root {
-      --tg-bg: var(--tg-theme-bg-color, #0f1720);
-      --tg-sec: var(--tg-theme-section-bg-color, var(--tg-theme-secondary-bg-color, #18222d));
+      --tg-bg: var(--tg-theme-bg-color, #0c131c);
+      --tg-sec: var(--tg-theme-section-bg-color, var(--tg-theme-secondary-bg-color, #15202c));
       --tg-text: var(--tg-theme-text-color, #f5f7fa);
-      --tg-hint: var(--tg-theme-hint-color, #8c9bae);
+      --tg-hint: var(--tg-theme-hint-color, #8d9fb3);
       --tg-accent: var(--tg-theme-button-color, #3390ec);
       --tg-accent-text: var(--tg-theme-button-text-color, #ffffff);
       --tg-border: rgba(255, 255, 255, 0.08);
@@ -23,8 +23,17 @@
       color: var(--tg-text);
     }
     .tg-surface { background-color: var(--tg-sec); border-color: var(--tg-border); }
+    .tg-glass {
+      background: color-mix(in srgb, var(--tg-sec) 82%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: var(--tg-border);
+    }
     .tg-accent-bg { background-color: var(--tg-accent); color: var(--tg-accent-text); }
     .tg-hint { color: var(--tg-hint); }
+    .sheet-anim { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease; }
+    .track-card { transition: transform 0.16s ease, border-color 0.16s ease; }
+    .track-card:active { transform: scale(0.96); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -34,10 +43,10 @@
   <!-- Header -->
   <header class="flex items-center justify-between gap-2 px-4 py-3 tg-surface border-b">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div id="header-avatar" class="w-8 h-8 rounded-full tg-accent-bg flex items-center justify-center font-bold text-sm shrink-0">T</div>
+      <div id="header-avatar" class="w-8 h-8 rounded-full tg-accent-bg flex items-center justify-center font-bold text-sm shrink-0 shadow">T</div>
       <div class="min-w-0">
-        <span class="font-bold text-sm block truncate">TiKi Music</span>
-        <span class="text-[10px] tg-hint block truncate">Telegram Mini App</span>
+        <span class="font-bold text-sm block truncate tracking-tight">TiKi Music</span>
+        <span class="text-[10px] tg-hint block truncate">Social Music Mini App</span>
       </div>
     </div>
     <span id="header-user-badge" class="text-[11px] tg-hint truncate max-w-[140px]"></span>
@@ -202,59 +211,76 @@
     </section>
   </main>
 
-  <!-- Mini Bottom Player (Tap to expand, Swipe/X to dismiss) -->
-  <div id="bottom-player" class="hidden fixed bottom-[58px] left-0 right-0 tg-surface border-t px-3 py-2 flex items-center justify-between gap-2 z-20 transition-transform duration-200">
-    <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick="expandPlayer()">
-      <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-lg object-cover shrink-0" alt="cover" />
+  <!-- Mini Bottom Player (Like, Add to Playlist, Expand, Play/Pause, Dismiss) -->
+  <div id="bottom-player" class="hidden fixed bottom-[58px] left-2 right-2 rounded-2xl tg-glass border px-3 py-2 flex items-center justify-between gap-2 z-20 sheet-anim shadow-xl">
+    <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="expandPlayer()">
+      <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-xl object-cover shrink-0 shadow" alt="cover" />
       <div class="min-w-0">
         <h4 id="player-title" class="text-xs font-bold truncate">Not playing</h4>
         <p id="player-artist" class="text-[10px] tg-hint truncate">Pick a track</p>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0">
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="openAddToPlaylistModal(currentTrack)" title="Add to playlist" class="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
+        <i class="fa-solid fa-folder-plus text-xs tg-hint"></i>
+      </button>
+      <button onclick="toggleFavorite(currentTrack)" title="Favorite" class="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
+        <i id="mini-fav-icon" class="fa-regular fa-heart text-xs"></i>
+      </button>
       <button onclick="togglePlay()" class="w-8 h-8 rounded-full tg-accent-bg flex items-center justify-center">
         <i id="mini-play-icon" class="fa-solid fa-pause text-xs"></i>
       </button>
-      <button onclick="dismissPlayer()" aria-label="Close player" class="w-8 h-8 rounded-full tg-hint flex items-center justify-center">
-        <i class="fa-solid fa-xmark text-sm"></i>
+      <button onclick="dismissPlayer()" aria-label="Close player" class="w-7 h-7 rounded-full tg-hint flex items-center justify-center">
+        <i class="fa-solid fa-xmark text-xs"></i>
       </button>
     </div>
-    <div class="absolute top-0 left-0 right-0 h-[2px] bg-black/20">
+    <div class="absolute bottom-0 left-3 right-3 h-[2px] rounded-full bg-white/10 overflow-hidden">
       <div id="mini-progress" class="h-full tg-accent-bg w-0"></div>
     </div>
   </div>
 
-  <!-- Full-Screen Spotify-Style Sheet Player (Swipe down to collapse) -->
-  <div id="full-player" class="hidden fixed inset-0 z-50 flex flex-col justify-between px-5 py-4 transition-transform duration-200" style="background:var(--tg-bg)">
-    <!-- Drag Handle & Top Bar -->
-    <div id="full-player-drag" class="space-y-3">
-      <div class="w-10 h-1.5 rounded-full bg-white/25 mx-auto"></div>
+  <!-- Full-Screen Spotify-Style Sheet Player -->
+  <div id="full-player" class="hidden fixed inset-0 z-50 flex flex-col justify-between px-5 py-4 sheet-anim overflow-hidden" style="background:var(--tg-bg)">
+    <!-- Ambient Blur Backdrop -->
+    <div id="full-player-backdrop" class="pointer-events-none absolute -inset-12 opacity-25 blur-3xl scale-125 bg-cover bg-center"></div>
+
+    <!-- Top Drag Area -->
+    <div class="relative z-10 space-y-3">
+      <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto"></div>
       <div class="flex items-center justify-between">
-        <button onclick="collapsePlayer()" class="w-9 h-9 rounded-full tg-surface border flex items-center justify-center">
+        <button onclick="collapsePlayer()" class="w-9 h-9 rounded-full tg-glass border flex items-center justify-center">
           <i class="fa-solid fa-chevron-down text-xs"></i>
         </button>
-        <span id="full-queue-mode-badge" class="text-[11px] tg-hint uppercase tracking-wide">List</span>
-        <button onclick="dismissPlayer()" class="w-9 h-9 rounded-full tg-surface border flex items-center justify-center tg-hint">
-          <i class="fa-solid fa-xmark text-xs"></i>
+        <div class="text-center">
+          <span class="text-[10px] tg-hint block uppercase tracking-wider">Now Playing</span>
+          <span id="full-privacy-badge" class="text-[10px] font-medium">Live</span>
+        </div>
+        <button onclick="shareCurrentTrack()" title="Share" class="w-9 h-9 rounded-full tg-glass border flex items-center justify-center">
+          <i class="fa-solid fa-arrow-up-from-bracket text-xs"></i>
         </button>
       </div>
     </div>
 
-    <!-- Artwork & Meta -->
-    <div class="space-y-5 my-auto">
-      <div class="w-full max-w-[310px] aspect-square mx-auto rounded-3xl overflow-hidden border tg-surface shadow-2xl">
+    <!-- Center Artwork & Rich Metadata -->
+    <div class="relative z-10 space-y-5 my-auto">
+      <div class="w-full max-w-[300px] aspect-square mx-auto rounded-3xl overflow-hidden border tg-surface shadow-2xl">
         <img id="full-player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400" class="w-full h-full object-cover" alt="cover" />
       </div>
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
+
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
           <h3 id="full-player-title" class="text-lg font-bold truncate"></h3>
           <p id="full-player-artist" class="text-xs tg-hint truncate"></p>
+          <div class="flex items-center gap-1.5 pt-0.5">
+            <span id="full-meta-genre" class="text-[10px] px-2 py-0.5 rounded-full tg-glass border tg-hint">Music</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full tg-glass border tg-hint">30s Preview</span>
+          </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="openAddToPlaylistModal(currentTrack)" class="w-10 h-10 rounded-full tg-surface border flex items-center justify-center">
+          <button onclick="openAddToPlaylistModal(currentTrack)" class="w-10 h-10 rounded-full tg-glass border flex items-center justify-center">
             <i class="fa-solid fa-folder-plus text-xs"></i>
           </button>
-          <button onclick="toggleFavorite(currentTrack)" class="w-10 h-10 rounded-full tg-surface border flex items-center justify-center">
+          <button onclick="toggleFavorite(currentTrack)" class="w-10 h-10 rounded-full tg-glass border flex items-center justify-center">
             <i id="full-fav-icon" class="fa-regular fa-heart text-sm"></i>
           </button>
         </div>
@@ -270,25 +296,30 @@
       </div>
     </div>
 
-    <!-- Transport & Next-Track Behavior -->
-    <div class="space-y-4 pb-2">
-      <div class="flex items-center justify-between px-2">
-        <button onclick="cyclePlayMode()" id="mode-btn" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl tg-surface border">
+    <!-- Transport & Up-Next Queue Hint -->
+    <div class="relative z-10 space-y-4 pb-2">
+      <div class="flex items-center justify-between px-1">
+        <button onclick="cyclePlayMode()" id="mode-btn" class="flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl tg-glass border">
           <i id="mode-icon" class="fa-solid fa-list-ol text-xs"></i>
           <span id="mode-label">List</span>
         </button>
-        <div class="flex items-center gap-4">
-          <button onclick="playPrev()" class="w-11 h-11 rounded-full tg-surface border flex items-center justify-center">
+        <div class="flex items-center gap-3.5">
+          <button onclick="playPrev()" title="Previous / Restart" class="w-11 h-11 rounded-full tg-glass border flex items-center justify-center">
             <i class="fa-solid fa-backward-step text-sm"></i>
           </button>
           <button onclick="togglePlay()" class="w-14 h-14 rounded-full tg-accent-bg flex items-center justify-center shadow-lg">
             <i id="full-play-icon" class="fa-solid fa-pause text-lg"></i>
           </button>
-          <button onclick="playNext(true)" class="w-11 h-11 rounded-full tg-surface border flex items-center justify-center">
+          <button onclick="playNext(true)" class="w-11 h-11 rounded-full tg-glass border flex items-center justify-center">
             <i class="fa-solid fa-forward-step text-sm"></i>
           </button>
         </div>
         <div class="w-[74px]"></div>
+      </div>
+
+      <div class="tg-glass border rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-[11px]">
+        <span class="tg-hint shrink-0">Up next:</span>
+        <span id="up-next-label" class="font-medium truncate ms-2">—</span>
       </div>
     </div>
   </div>
@@ -347,7 +378,8 @@
         customizeTitle: 'Customize playlist', save: 'Save', deletePlaylist: 'Delete playlist',
         doubleCheckTitle: 'Delete this playlist?', doubleCheckBody: 'This removes the playlist and all tracks inside it.',
         cancel: 'Cancel', confirmDelete: 'Yes, delete', emojiOrIcon: 'Mood/vibe icon or custom emoji',
-        iconColor: 'Preset icon color', modeList: 'List', modeRepeat: 'Repeat 1', modeShuffle: 'Shuffle'
+        iconColor: 'Preset icon color', modeList: 'List', modeRepeat: 'Repeat 1', modeShuffle: 'Shuffle',
+        liveStatus: 'Live', hiddenStatus: 'Hidden', sharedCopied: 'Track link copied!'
       },
       fa: {
         dir: 'rtl', search: 'جستجوی آهنگ، خواننده...', go: 'بگرد', clearSearch: 'بستن',
@@ -370,7 +402,8 @@
         customizeTitle: 'شخصی‌سازی پلی‌لیست', save: 'ذخیره', deletePlaylist: 'حذف پلی‌لیست',
         doubleCheckTitle: 'این پلی‌لیست حذف شود؟', doubleCheckBody: 'پلی‌لیست و تمام آهنگ‌های داخلش پاک می‌شوند.',
         cancel: 'انصراف', confirmDelete: 'بله، حذف شود', emojiOrIcon: 'آیکون حال‌وهوا یا اموجی دلخواه',
-        iconColor: 'رنگ آیکون پیش‌فرض', modeList: 'ترتیبی', modeRepeat: 'تکرار ۱', modeShuffle: 'تصادفی'
+        iconColor: 'رنگ آیکون پیش‌فرض', modeList: 'ترتیبی', modeRepeat: 'تکرار ۱', modeShuffle: 'تصادفی',
+        liveStatus: 'زنده', hiddenStatus: 'مخفی', sharedCopied: 'لینک آهنگ کپی شد!'
       },
       ru: {
         dir: 'ltr', search: 'Поиск треков, артистов...', go: 'Найти', clearSearch: 'Сброс',
@@ -392,7 +425,8 @@
         save: 'Сохранить', deletePlaylist: 'Удалить плейлист', doubleCheckTitle: 'Удалить плейлист?',
         doubleCheckBody: 'Плейлист и все треки в нём будут удалены.', cancel: 'Отмена',
         confirmDelete: 'Да, удалить', emojiOrIcon: 'Иконка настроения или эмодзи', iconColor: 'Цвет иконки',
-        modeList: 'Список', modeRepeat: 'Повтор 1', modeShuffle: 'Случайно'
+        modeList: 'Список', modeRepeat: 'Повтор 1', modeShuffle: 'Случайно',
+        liveStatus: 'В эфире', hiddenStatus: 'Скрыто', sharedCopied: 'Ссылка скопирована!'
       },
       pl: {
         dir: 'ltr', search: 'Szukaj utworów, wykonawców...', go: 'Szukaj', clearSearch: 'Wyczyść',
@@ -414,17 +448,25 @@
         save: 'Zapisz', deletePlaylist: 'Usuń playlistę', doubleCheckTitle: 'Usunąć tę playlistę?',
         doubleCheckBody: 'Playlista i wszystkie utwory w niej zostaną usunięte.', cancel: 'Anuluj',
         confirmDelete: 'Tak, usuń', emojiOrIcon: 'Ikona nastroju lub własne emoji', iconColor: 'Kolor ikony',
-        modeList: 'Lista', modeRepeat: 'Powtórz 1', modeShuffle: 'Losowo'
+        modeList: 'Lista', modeRepeat: 'Powtórz 1', modeShuffle: 'Losowo',
+        liveStatus: 'Na żywo', hiddenStatus: 'Ukryte', sharedCopied: 'Skopiowano link!'
       }
     };
 
     const tg = window.Telegram.WebApp;
     tg.ready(); tg.expand();
     try {
-      tg.setHeaderColor(tg.themeParams.section_bg_color || '#18222d');
-      tg.setBackgroundColor(tg.themeParams.bg_color || '#0f1720');
+      tg.setHeaderColor(tg.themeParams.section_bg_color || '#15202c');
+      tg.setBackgroundColor(tg.themeParams.bg_color || '#0c131c');
     } catch {}
     const tgUser = tg.initDataUnsafe?.user || { first_name: 'Demo', last_name: 'User', username: 'demo_user', language_code: 'en' };
+
+    function haptic(type = 'selection') {
+      try {
+        if (type === 'impact') tg.HapticFeedback?.impactOccurred('light');
+        else tg.HapticFeedback?.selectionChanged();
+      } catch {}
+    }
 
     const store = {
       get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -487,12 +529,21 @@
       document.getElementById('lang-select').value = settings.langPref;
       document.getElementById('setting-hide-scope').value = settings.hideScope;
       document.getElementById('setting-autoplay').checked = !!settings.autoplay;
-      renderModeUI(); renderSelectedFriendsBox(); renderAll();
+      renderPrivacyBadge(); renderModeUI(); renderSelectedFriendsBox(); renderAll();
     }
 
     function changeLanguage(v) { settings.langPref = v; store.set('tiki_settings', settings); applyLanguage(); }
     function saveSettings() { settings.autoplay = document.getElementById('setting-autoplay').checked; store.set('tiki_settings', settings); }
-    function onHideScopeChange() { settings.hideScope = document.getElementById('setting-hide-scope').value; store.set('tiki_settings', settings); renderSelectedFriendsBox(); }
+    function onHideScopeChange() {
+      settings.hideScope = document.getElementById('setting-hide-scope').value;
+      store.set('tiki_settings', settings); renderPrivacyBadge(); renderSelectedFriendsBox();
+    }
+    function renderPrivacyBadge() {
+      const badge = document.getElementById('full-privacy-badge');
+      const hidden = settings.hideScope === 'all';
+      badge.innerText = hidden ? t('hiddenStatus') : t('liveStatus');
+      badge.className = `text-[10px] font-medium ${hidden ? 'text-amber-400' : 'text-emerald-400'}`;
+    }
     function toggleHiddenFriend(u) {
       const i = settings.hiddenFriends.indexOf(u);
       if (i >= 0) settings.hiddenFriends.splice(i, 1); else settings.hiddenFriends.push(u);
@@ -515,6 +566,7 @@
     }
 
     function switchTab(id) {
+      haptic();
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.getElementById(`tab-${id}`).classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(btn => { btn.style.color = ''; btn.classList.add('tg-hint'); });
@@ -539,7 +591,7 @@
         const tracks = await fetchTracks(q, 15);
         document.getElementById('search-count-label').innerText = `${tracks.length}`;
         if (!tracks.length) { container.innerHTML = `<div class="text-xs tg-hint py-3">${t('noResults')}</div>`; return; }
-        currentQueue = tracks; renderTrackRow(container, tracks);
+        currentQueue = tracks; renderTrackRow(container, tracks); updateUpNext();
       } catch { container.innerHTML = '<div class="text-xs text-red-400 py-3">Network error</div>'; }
     }
     function clearSearch() {
@@ -550,7 +602,7 @@
     }
     async function loadTrending() {
       const el = document.getElementById('trending-container'); el.innerHTML = '<div class="text-xs tg-hint py-3">...</div>';
-      try { const tracks = await fetchTracks('top hits 2026', 12); if (!currentQueue.length) currentQueue = tracks; renderTrackRow(el, tracks); }
+      try { const tracks = await fetchTracks('top hits 2026', 12); if (!currentQueue.length) currentQueue = tracks; renderTrackRow(el, tracks); updateUpNext(); }
       catch { el.innerHTML = '<div class="text-xs text-red-400 py-3">Network error</div>'; }
     }
     async function loadRecommended() {
@@ -567,7 +619,7 @@
       tracks.forEach(tr => {
         trackCache[tr.trackId] = tr;
         const card = document.createElement('div');
-        card.className = 'min-w-[116px] w-[116px] tg-surface border p-2 rounded-xl flex flex-col gap-1.5 shrink-0';
+        card.className = 'track-card min-w-[116px] w-[116px] tg-surface border p-2 rounded-xl flex flex-col gap-1.5 shrink-0';
         card.innerHTML = `
           <div class="relative cursor-pointer" onclick="playTrackById(${tr.trackId})">
             <img src="${(tr.artworkUrl100 || '').replace('100x100bb', '200x200bb')}" class="w-full aspect-square object-cover rounded-lg" />
@@ -584,19 +636,22 @@
     // Player + Full Sheet
     function playTrackById(id) { if (trackCache[id]) playTrack(trackCache[id]); }
     function playTrack(tr) {
+      haptic('impact');
       currentTrack = tr; trackCache[tr.trackId] = tr;
       audio.src = tr.previewUrl; audio.play().catch(() => {});
       document.getElementById('bottom-player').classList.remove('hidden');
       document.getElementById('bottom-player').style.transform = 'translateY(0)';
       const img200 = (tr.artworkUrl100 || '').replace('100x100bb', '200x200bb');
-      const img400 = (tr.artworkUrl100 || '').replace('100x100bb', '600x600bb');
+      const img600 = (tr.artworkUrl100 || '').replace('100x100bb', '600x600bb');
       document.getElementById('player-title').innerText = tr.trackName;
       document.getElementById('player-artist').innerText = tr.artistName;
       document.getElementById('player-img').src = img200;
       document.getElementById('full-player-title').innerText = tr.trackName;
       document.getElementById('full-player-artist').innerText = tr.artistName;
-      document.getElementById('full-player-img').src = img400;
-      syncPlayIcons(); updateFavIcons();
+      document.getElementById('full-player-img').src = img600;
+      document.getElementById('full-player-backdrop').style.backgroundImage = `url('${img600}')`;
+      document.getElementById('full-meta-genre').innerText = tr.primaryGenreName || 'Music';
+      syncPlayIcons(); updateFavIcons(); updateUpNext();
       recent = [tr, ...recent.filter(x => x.trackId !== tr.trackId)].slice(0, 10);
       store.set('tiki_recent', recent);
       renderTrackRow(document.getElementById('recent-container'), recent);
@@ -606,13 +661,34 @@
       document.getElementById('mini-play-icon').className = `${cls} text-xs`;
       document.getElementById('full-play-icon').className = `${cls} text-lg`;
     }
-    function togglePlay() { if (!currentTrack) return; if (audio.paused) audio.play(); else audio.pause(); syncPlayIcons(); }
-    function expandPlayer() { if (!currentTrack) return; const fp = document.getElementById('full-player'); fp.classList.remove('hidden'); fp.style.transform = 'translateY(0)'; }
-    function collapsePlayer() { const fp = document.getElementById('full-player'); fp.style.transform = 'translateY(100%)'; setTimeout(() => fp.classList.add('hidden'), 180); }
+    function togglePlay() { haptic(); if (!currentTrack) return; if (audio.paused) audio.play(); else audio.pause(); syncPlayIcons(); }
+    function expandPlayer() {
+      if (!currentTrack) return;
+      haptic();
+      const fp = document.getElementById('full-player');
+      fp.classList.remove('hidden');
+      requestAnimationFrame(() => { fp.style.transform = 'translateY(0)'; fp.style.opacity = '1'; });
+    }
+    function collapsePlayer() {
+      const fp = document.getElementById('full-player');
+      fp.style.transform = 'translateY(100%)'; fp.style.opacity = '0';
+      setTimeout(() => fp.classList.add('hidden'), 220);
+    }
     function dismissPlayer() {
       audio.pause(); audio.currentTime = 0; currentTrack = null;
       document.getElementById('bottom-player').classList.add('hidden');
       document.getElementById('full-player').classList.add('hidden');
+    }
+    function shareCurrentTrack() {
+      if (!currentTrack) return;
+      const text = `${currentTrack.trackName} — ${currentTrack.artistName} on TiKi Music`;
+      const url = currentTrack.trackViewUrl || 'https://t.me';
+      try {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+      } catch {
+        navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
+        alert(t('sharedCopied'));
+      }
     }
     function fmtTime(s) { if (!Number.isFinite(s)) return '0:00'; const m = Math.floor(s / 60); const r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, '0')}`; }
     function updateProgress() {
@@ -625,43 +701,60 @@
     }
     function seekAudio(pct) { if (audio.duration) audio.currentTime = (pct / 100) * audio.duration; }
     function cyclePlayMode() {
+      haptic();
       const order = ['list', 'repeat1', 'shuffle'];
       settings.playMode = order[(order.indexOf(settings.playMode) + 1) % order.length];
-      store.set('tiki_settings', settings); renderModeUI();
+      store.set('tiki_settings', settings); renderModeUI(); updateUpNext();
     }
     function renderModeUI() {
       const m = settings.playMode || 'list';
-      const icon = document.getElementById('mode-icon');
-      const label = document.getElementById('mode-label');
-      const badge = document.getElementById('full-queue-mode-badge');
-      if (m === 'repeat1') { icon.className = 'fa-solid fa-repeat text-xs text-[#3390ec]'; label.innerText = t('modeRepeat'); badge.innerText = t('modeRepeat'); }
-      else if (m === 'shuffle') { icon.className = 'fa-solid fa-shuffle text-xs text-[#3390ec]'; label.innerText = t('modeShuffle'); badge.innerText = t('modeShuffle'); }
-      else { icon.className = 'fa-solid fa-list-ol text-xs'; label.innerText = t('modeList'); badge.innerText = t('modeList'); }
+      const icon = document.getElementById('mode-icon'); const label = document.getElementById('mode-label');
+      if (m === 'repeat1') { icon.className = 'fa-solid fa-repeat text-xs text-[#3390ec]'; label.innerText = t('modeRepeat'); }
+      else if (m === 'shuffle') { icon.className = 'fa-solid fa-shuffle text-xs text-[#3390ec]'; label.innerText = t('modeShuffle'); }
+      else { icon.className = 'fa-solid fa-list-ol text-xs'; label.innerText = t('modeList'); }
     }
+    function getNextTrack() {
+      if (!currentQueue.length || !currentTrack) return null;
+      if (settings.playMode === 'repeat1') return currentTrack;
+      if (settings.playMode === 'shuffle') {
+        const pool = currentQueue.filter(x => x.trackId !== currentTrack.trackId);
+        return (pool.length ? pool : currentQueue)[Math.floor(Math.random() * (pool.length ? pool.length : currentQueue.length))];
+      }
+      const i = currentQueue.findIndex(x => x.trackId === currentTrack.trackId);
+      return currentQueue[(i + 1) % currentQueue.length];
+    }
+    function updateUpNext() {
+      const next = getNextTrack();
+      document.getElementById('up-next-label').innerText = next ? `${next.trackName} — ${next.artistName}` : '—';
+    }
+    // Back button rule: > 3s restarts current track, <= 3s goes to previous track
     function playPrev() {
-      if (!currentQueue.length || !currentTrack) return;
+      haptic();
+      if (!currentTrack) return;
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        syncPlayIcons();
+        return;
+      }
+      if (!currentQueue.length) return;
       const i = currentQueue.findIndex(x => x.trackId === currentTrack.trackId);
       playTrack(currentQueue[(i - 1 + currentQueue.length) % currentQueue.length]);
     }
     function playNext(manual = false) {
       if (!currentQueue.length || !currentTrack) return;
-      if (!manual && settings.playMode === 'repeat1') { audio.currentTime = 0; audio.play(); return; }
-      if (settings.playMode === 'shuffle') {
-        const pool = currentQueue.filter(x => x.trackId !== currentTrack.trackId);
-        playTrack((pool.length ? pool : currentQueue)[Math.floor(Math.random() * (pool.length ? pool.length : currentQueue.length))]);
-        return;
-      }
-      const i = currentQueue.findIndex(x => x.trackId === currentTrack.trackId);
-      playTrack(currentQueue[(i + 1) % currentQueue.length]);
+      if (!manual && settings.playMode === 'repeat1') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+      const next = getNextTrack();
+      if (next) playTrack(next);
     }
     function onTrackEnded() { syncPlayIcons(); if (settings.autoplay) playNext(false); }
 
-    // Swipe down on full player & swipe dismiss on mini player
+    // Gestures
     (() => {
       const fp = document.getElementById('full-player');
       let sy = 0, dy = 0;
-      fp.addEventListener('touchstart', e => { sy = e.touches[0].clientY; dy = 0; }, { passive: true });
-      fp.addEventListener('touchmove', e => { dy = Math.max(0, e.touches[0].clientY - sy); if (dy > 10) fp.style.transform = `translateY(${dy}px)`; }, { passive: true });
+      fp.addEventListener('touchstart', e => { if (e.target.tagName === 'INPUT') return; sy = e.touches[0].clientY; dy = 0; }, { passive: true });
+      fp.addEventListener('touchmove', e => { if (e.target.tagName === 'INPUT') return; dy = Math.max(0, e.touches[0].clientY - sy); if (dy > 10) fp.style.transform = `translateY(${dy}px)`; }, { passive: true });
       fp.addEventListener('touchend', () => { if (dy > 110) collapsePlayer(); else fp.style.transform = 'translateY(0)'; dy = 0; });
 
       const mp = document.getElementById('bottom-player');
@@ -674,7 +767,7 @@
       mp.addEventListener('touchend', () => { if (mdy > 65 || Math.abs(dx) > 110) dismissPlayer(); else mp.style.transform = 'translateY(0)'; dx = 0; mdy = 0; });
     })();
 
-    // Playlists (100 chars, mood icons, custom color/emoji, double-check delete)
+    // Playlists
     document.getElementById('playlist-name-input').addEventListener('input', e => { document.getElementById('playlist-name-counter').innerText = `${e.target.value.length}/100`; });
     function createPlaylist() {
       const inp = document.getElementById('playlist-name-input'); const name = inp.value.trim().slice(0, 100);
@@ -695,31 +788,17 @@
             <div class="w-11 h-11 rounded-xl bg-black/25 flex items-center justify-center shrink-0">${renderIconHtml(pl)}</div>
             <div class="min-w-0"><h4 class="text-sm font-bold truncate">${pl.name}</h4><p class="text-[11px] tg-hint">${pl.tracks.length} ${t('tracks')}</p></div>
           </div>
-          <button onclick="openPlaylistSettings(${pl.id})" class="w-9 h-9 rounded-xl border tg-surface flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-gear text-xs tg-hint"></i>
-          </button>
+          <button onclick="openPlaylistSettings(${pl.id})" class="w-9 h-9 rounded-xl border tg-surface flex items-center justify-center shrink-0"><i class="fa-solid fa-gear text-xs tg-hint"></i></button>
         </div>`).join('');
       if (activePlaylistId) renderPlaylistDetail();
     }
-    function openPlaylistDetail(id) {
-      activePlaylistId = id;
-      document.getElementById('playlists-index-view').classList.add('hidden');
-      document.getElementById('playlist-detail-view').classList.remove('hidden');
-      document.getElementById('detail-settings-btn').onclick = () => openPlaylistSettings(id);
-      renderPlaylistDetail();
-    }
-    function closePlaylistDetail() {
-      activePlaylistId = null;
-      document.getElementById('playlist-detail-view').classList.add('hidden');
-      document.getElementById('playlists-index-view').classList.remove('hidden');
-    }
+    function openPlaylistDetail(id) { activePlaylistId = id; document.getElementById('playlists-index-view').classList.add('hidden'); document.getElementById('playlist-detail-view').classList.remove('hidden'); document.getElementById('detail-settings-btn').onclick = () => openPlaylistSettings(id); renderPlaylistDetail(); }
+    function closePlaylistDetail() { activePlaylistId = null; document.getElementById('playlist-detail-view').classList.add('hidden'); document.getElementById('playlists-index-view').classList.remove('hidden'); }
     function renderPlaylistDetail() {
       const pl = playlists.find(x => x.id === activePlaylistId); if (!pl) { closePlaylistDetail(); return; }
-      const badge = document.getElementById('detail-icon-badge');
-      badge.innerHTML = renderIconHtml(pl, 'text-2xl');
+      const badge = document.getElementById('detail-icon-badge'); badge.innerHTML = renderIconHtml(pl, 'text-2xl');
       badge.style.background = pl.iconType === 'emoji' ? 'rgba(255,255,255,0.06)' : `${pl.color}22`;
-      document.getElementById('detail-title').innerText = pl.name;
-      document.getElementById('detail-count').innerText = `${pl.tracks.length} ${t('tracks')}`;
+      document.getElementById('detail-title').innerText = pl.name; document.getElementById('detail-count').innerText = `${pl.tracks.length} ${t('tracks')}`;
       const list = document.getElementById('playlist-tracks-list');
       list.innerHTML = pl.tracks.length ? pl.tracks.map(tr => {
         trackCache[tr.trackId] = tr;
@@ -732,63 +811,46 @@
         </div>`;
       }).join('') : `<p class="text-xs tg-hint text-center py-6">—</p>`;
     }
-    function removeTrackFromPlaylist(pid, tid) {
-      const pl = playlists.find(x => x.id === pid); if (!pl) return;
-      pl.tracks = pl.tracks.filter(x => x.trackId !== tid); store.set('tiki_playlists', playlists); renderPlaylists();
-    }
+    function removeTrackFromPlaylist(pid, tid) { const pl = playlists.find(x => x.id === pid); if (!pl) return; pl.tracks = pl.tracks.filter(x => x.trackId !== tid); store.set('tiki_playlists', playlists); renderPlaylists(); }
     function openPlaylistSettings(id) {
       const pl = playlists.find(x => x.id === id); if (!pl) return;
       const box = document.getElementById('modal-content');
       box.innerHTML = `
         <h4 class="text-sm font-bold">${t('customizeTitle')}</h4>
         <input id="edit-pl-name" type="text" maxlength="100" value="${pl.name.replace(/"/g, '&quot;')}" class="w-full text-xs rounded-xl px-3 py-2 border tg-surface focus:outline-none" />
-        <div class="space-y-1.5">
-          <p class="text-[11px] tg-hint">${t('emojiOrIcon')}</p>
-          <div class="flex flex-wrap gap-2 items-center">
-            ${PRESET_ICONS.map(ic => `<button type="button" title="${ic.label}" data-icon="${ic.id}" class="pl-icon-btn w-9 h-9 rounded-xl border tg-surface flex items-center justify-center ${pl.iconType === 'preset' && pl.icon === ic.id ? 'ring-2 ring-[#3390ec]' : ''}"><i class="fa-solid ${ic.fa} text-xs"></i></button>`).join('')}
-            <input id="edit-pl-emoji" type="text" maxlength="4" placeholder="🥂" value="${pl.iconType === 'emoji' ? pl.icon : ''}" class="w-12 text-center text-sm rounded-xl border tg-surface focus:outline-none h-9" />
-          </div>
-        </div>
-        <div class="space-y-1.5">
-          <p class="text-[11px] tg-hint">${t('iconColor')}</p>
-          <div class="flex gap-2">${PRESET_COLORS.map(c => `<button type="button" data-color="${c}" class="pl-color-btn w-7 h-7 rounded-full ${pl.color === c ? 'ring-2 ring-white' : ''}" style="background:${c}"></button>`).join('')}</div>
-        </div>
+        <div class="space-y-1.5"><p class="text-[11px] tg-hint">${t('emojiOrIcon')}</p><div class="flex flex-wrap gap-2 items-center">
+          ${PRESET_ICONS.map(ic => `<button type="button" title="${ic.label}" data-icon="${ic.id}" class="pl-icon-btn w-9 h-9 rounded-xl border tg-surface flex items-center justify-center ${pl.iconType === 'preset' && pl.icon === ic.id ? 'ring-2 ring-[#3390ec]' : ''}"><i class="fa-solid ${ic.fa} text-xs"></i></button>`).join('')}
+          <input id="edit-pl-emoji" type="text" maxlength="4" placeholder="🥂" value="${pl.iconType === 'emoji' ? pl.icon : ''}" class="w-12 text-center text-sm rounded-xl border tg-surface focus:outline-none h-9" />
+        </div></div>
+        <div class="space-y-1.5"><p class="text-[11px] tg-hint">${t('iconColor')}</p><div class="flex gap-2">
+          ${PRESET_COLORS.map(c => `<button type="button" data-color="${c}" class="pl-color-btn w-7 h-7 rounded-full ${pl.color === c ? 'ring-2 ring-white' : ''}" style="background:${c}"></button>`).join('')}
+        </div></div>
         <div class="flex gap-2 pt-1">
           <button onclick="savePlaylistSettings(${pl.id})" class="flex-1 py-2 text-xs font-medium rounded-xl tg-accent-bg">${t('save')}</button>
           <button onclick="openDeleteDoubleCheck(${pl.id})" class="px-3 py-2 text-xs text-red-400 border border-red-500/30 rounded-xl">${t('deletePlaylist')}</button>
         </div>`;
-      let selectedIcon = pl.iconType === 'preset' ? pl.icon : 'car';
-      let selectedColor = pl.color || '#3390ec';
+      let selectedIcon = pl.iconType === 'preset' ? pl.icon : 'car'; let selectedColor = pl.color || '#3390ec';
       box.querySelectorAll('.pl-icon-btn').forEach(btn => btn.onclick = () => { selectedIcon = btn.dataset.icon; document.getElementById('edit-pl-emoji').value = ''; box.querySelectorAll('.pl-icon-btn').forEach(b => b.classList.remove('ring-2', 'ring-[#3390ec]')); btn.classList.add('ring-2', 'ring-[#3390ec]'); });
       box.querySelectorAll('.pl-color-btn').forEach(btn => btn.onclick = () => { selectedColor = btn.dataset.color; box.querySelectorAll('.pl-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white')); btn.classList.add('ring-2', 'ring-white'); });
       window.__savePlDraft = () => ({ icon: selectedIcon, color: selectedColor }); openModal();
     }
     function savePlaylistSettings(id) {
       const pl = playlists.find(x => x.id === id); if (!pl) return;
-      const name = document.getElementById('edit-pl-name').value.trim().slice(0, 100);
-      const emoji = document.getElementById('edit-pl-emoji').value.trim();
+      const name = document.getElementById('edit-pl-name').value.trim().slice(0, 100); const emoji = document.getElementById('edit-pl-emoji').value.trim();
       const draft = window.__savePlDraft ? window.__savePlDraft() : { icon: 'car', color: '#3390ec' };
-      if (name) pl.name = name;
-      if (emoji) { pl.iconType = 'emoji'; pl.icon = emoji; } else { pl.iconType = 'preset'; pl.icon = draft.icon; pl.color = draft.color; }
+      if (name) pl.name = name; if (emoji) { pl.iconType = 'emoji'; pl.icon = emoji; } else { pl.iconType = 'preset'; pl.icon = draft.icon; pl.color = draft.color; }
       store.set('tiki_playlists', playlists); renderPlaylists(); closeModal();
     }
     function openDeleteDoubleCheck(id) {
       const pl = playlists.find(x => x.id === id); if (!pl) return;
       document.getElementById('modal-content').innerHTML = `
-        <h4 class="text-sm font-bold text-red-400">${t('doubleCheckTitle')}</h4>
-        <p class="text-xs tg-hint">${t('doubleCheckBody')}</p>
-        <p class="text-xs font-bold break-words">“${pl.name}”</p>
-        <div class="flex gap-2 pt-1">
-          <button onclick="openPlaylistSettings(${id})" class="flex-1 py-2 text-xs rounded-xl border tg-surface">${t('cancel')}</button>
-          <button onclick="confirmDeletePlaylist(${id})" class="flex-1 py-2 text-xs rounded-xl bg-red-500 text-white font-medium">${t('confirmDelete')}</button>
-        </div>`;
+        <h4 class="text-sm font-bold text-red-400">${t('doubleCheckTitle')}</h4><p class="text-xs tg-hint">${t('doubleCheckBody')}</p><p class="text-xs font-bold break-words">“${pl.name}”</p>
+        <div class="flex gap-2 pt-1"><button onclick="openPlaylistSettings(${id})" class="flex-1 py-2 text-xs rounded-xl border tg-surface">${t('cancel')}</button><button onclick="confirmDeletePlaylist(${id})" class="flex-1 py-2 text-xs rounded-xl bg-red-500 text-white font-medium">${t('confirmDelete')}</button></div>`;
     }
     function confirmDeletePlaylist(id) { playlists = playlists.filter(x => x.id !== id); store.set('tiki_playlists', playlists); if (activePlaylistId === id) closePlaylistDetail(); renderPlaylists(); closeModal(); }
     function openAddToPlaylistModal(track) {
       if (!track) return;
-      document.getElementById('modal-content').innerHTML = `
-        <h4 class="text-sm font-bold">${t('choosePlaylist')}</h4>
-        ${playlists.length ? `<div class="space-y-2 max-h-60 overflow-y-auto">${playlists.map(p => `<button onclick="addTrackToPlaylist(${p.id}, ${track.trackId})" class="w-full px-3 py-2.5 rounded-xl border tg-surface text-xs flex justify-between items-center"><span class="flex items-center gap-2 truncate">${renderIconHtml(p, 'text-xs')}<span class="truncate">${p.name}</span></span><span class="tg-hint">${p.tracks.length}</span></button>`).join('')}</div>` : `<p class="text-xs tg-hint">${t('emptyPlaylists')}</p>`}`;
+      document.getElementById('modal-content').innerHTML = `<h4 class="text-sm font-bold">${t('choosePlaylist')}</h4>${playlists.length ? `<div class="space-y-2 max-h-60 overflow-y-auto">${playlists.map(p => `<button onclick="addTrackToPlaylist(${p.id}, ${track.trackId})" class="w-full px-3 py-2.5 rounded-xl border tg-surface text-xs flex justify-between items-center"><span class="flex items-center gap-2 truncate">${renderIconHtml(p, 'text-xs')}<span class="truncate">${p.name}</span></span><span class="tg-hint">${p.tracks.length}</span></button>`).join('')}</div>` : `<p class="text-xs tg-hint">${t('emptyPlaylists')}</p>`}`;
       openModal();
     }
     function addTrackToPlaylist(pid, tid) { const pl = playlists.find(x => x.id === pid); const tr = trackCache[tid]; if (pl && tr && !pl.tracks.some(x => x.trackId === tid)) { pl.tracks.push(tr); store.set('tiki_playlists', playlists); renderPlaylists(); } closeModal(); }
@@ -796,10 +858,12 @@
     // Favorites & Friends
     function updateFavIcons() {
       const fav = currentTrack && favorites.some(f => f.trackId === currentTrack.trackId);
-      document.getElementById('full-fav-icon').className = fav ? 'fa-solid fa-heart text-sm text-red-500' : 'fa-regular fa-heart text-sm';
+      const cls = fav ? 'fa-solid fa-heart text-red-500' : 'fa-regular fa-heart';
+      document.getElementById('mini-fav-icon').className = `${cls} text-xs`;
+      document.getElementById('full-fav-icon').className = `${cls} text-sm`;
     }
     function toggleFavorite(tr) {
-      if (!tr) return;
+      if (!tr) return; haptic('impact');
       if (favorites.some(f => f.trackId === tr.trackId)) favorites = favorites.filter(f => f.trackId !== tr.trackId);
       else { if (favorites.length >= 3) { alert(t('max3')); return; } favorites.push(tr); }
       store.set('tiki_favorites', favorites); updateFavIcons(); renderFavorites();
@@ -809,26 +873,12 @@
       const el = document.getElementById('favorites-list');
       el.innerHTML = favorites.length ? favorites.map(tr => {
         trackCache[tr.trackId] = tr;
-        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl border tg-surface">
-          <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="playTrackById(${tr.trackId})">
-            <img src="${tr.artworkUrl100}" class="w-9 h-9 rounded-lg object-cover shrink-0" />
-            <div class="min-w-0"><p class="text-xs font-bold truncate">${tr.trackName}</p><p class="text-[10px] tg-hint truncate">${tr.artistName}</p></div>
-          </div>
-          <button onclick="toggleFavorite(trackCache[${tr.trackId}])" class="text-red-400 text-xs px-2"><i class="fa-solid fa-xmark"></i></button>
-        </div>`;
+        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl border tg-surface"><div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="playTrackById(${tr.trackId})"><img src="${tr.artworkUrl100}" class="w-9 h-9 rounded-lg object-cover shrink-0" /><div class="min-w-0"><p class="text-xs font-bold truncate">${tr.trackName}</p><p class="text-[10px] tg-hint truncate">${tr.artistName}</p></div></div><button onclick="toggleFavorite(trackCache[${tr.trackId}])" class="text-red-400 text-xs px-2"><i class="fa-solid fa-xmark"></i></button></div>`;
       }).join('') : `<p class="text-xs tg-hint">${t('emptyFavorites')}</p>`;
     }
-    function sendFriendRequest() {
-      const inp = document.getElementById('friend-username-input'); const u = inp.value.trim().replace(/^@/, '');
-      if (!u || friends.some(f => f.username.toLowerCase() === u.toLowerCase())) return;
-      friends.unshift({ username: u, status: 'pending', top3: [], nowPlaying: null });
-      store.set('tiki_friends', friends); inp.value = ''; renderFriends(); renderSelectedFriendsBox();
-    }
+    function sendFriendRequest() { const inp = document.getElementById('friend-username-input'); const u = inp.value.trim().replace(/^@/, ''); if (!u || friends.some(f => f.username.toLowerCase() === u.toLowerCase())) return; friends.unshift({ username: u, status: 'pending', top3: [], nowPlaying: null }); store.set('tiki_friends', friends); inp.value = ''; renderFriends(); renderSelectedFriendsBox(); }
     function removeFriend(u) { friends = friends.filter(f => f.username !== u); settings.hiddenFriends = settings.hiddenFriends.filter(x => x !== u); store.set('tiki_friends', friends); store.set('tiki_settings', settings); renderFriends(); renderSelectedFriendsBox(); }
-    function renderFriends() {
-      const el = document.getElementById('friends-list');
-      el.innerHTML = friends.length ? friends.map(f => `<div class="tg-surface border p-3 rounded-xl flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold truncate">@${f.username}</p><p class="text-[10px] ${f.status === 'accepted' ? 'text-emerald-400' : 'text-amber-400'}">${f.status === 'accepted' ? t('accepted') : t('pending')}</p></div><button onclick="removeFriend('${f.username}')" class="text-red-400 text-xs px-2.5 py-1 rounded-lg border border-red-500/30">${t('remove')}</button></div>`).join('') : `<p class="text-xs tg-hint text-center py-6">—</p>`;
-    }
+    function renderFriends() { const el = document.getElementById('friends-list'); el.innerHTML = friends.length ? friends.map(f => `<div class="tg-surface border p-3 rounded-xl flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold truncate">@${f.username}</p><p class="text-[10px] ${f.status === 'accepted' ? 'text-emerald-400' : 'text-amber-400'}">${f.status === 'accepted' ? t('accepted') : t('pending')}</p></div><button onclick="removeFriend('${f.username}')" class="text-red-400 text-xs px-2.5 py-1 rounded-lg border border-red-500/30">${t('remove')}</button></div>`).join('') : `<p class="text-xs tg-hint text-center py-6">—</p>`; }
     function openModal() { document.getElementById('modal-overlay').classList.remove('hidden'); }
     function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
     function renderAll() { renderTrackRow(document.getElementById('recent-container'), recent.slice(0, 10)); renderPlaylists(); renderFavorites(); renderFriends(); }
@@ -836,11 +886,9 @@
     document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
     window.onload = () => {
       const fullName = `${tgUser.first_name || 'User'} ${tgUser.last_name || ''}`.trim();
-      document.getElementById('profile-name').innerText = fullName;
-      document.getElementById('profile-username').innerText = `@${tgUser.username || 'user'}`;
+      document.getElementById('profile-name').innerText = fullName; document.getElementById('profile-username').innerText = `@${tgUser.username || 'user'}`;
       document.getElementById('header-user-badge').innerText = `@${tgUser.username || fullName}`;
-      document.getElementById('header-avatar').innerText = 'T';
-      document.getElementById('profile-avatar').innerText = fullName[0].toUpperCase();
+      document.getElementById('header-avatar').innerText = 'T'; document.getElementById('profile-avatar').innerText = fullName[0].toUpperCase();
       applyLanguage(); loadTrending(); loadRecommended();
     };
   </script>
