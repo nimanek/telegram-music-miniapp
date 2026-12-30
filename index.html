@@ -143,13 +143,12 @@
     <!-- FRIENDS -->
     <section id="tab-friends" class="tab-content hidden space-y-4">
       <h2 id="t-friends-title" class="text-lg font-bold">Friends</h2>
-      <div class="tg-surface border p-3 rounded-2xl space-y-2">
+      <div class="tg-surface border p-3 rounded-2xl">
         <div class="flex gap-2">
           <input id="friend-username-input" type="text" placeholder="@username"
             class="flex-1 text-xs rounded-xl px-3 py-2 border tg-surface focus:outline-none" />
           <button id="t-add-friend" onclick="sendFriendRequest()" class="tg-accent-bg text-xs px-4 py-2 rounded-xl shrink-0">Add</button>
         </div>
-        <p id="t-friends-note" class="text-[10px] tg-hint"></p>
       </div>
       <div id="friends-list" class="space-y-2"></div>
     </section>
@@ -160,7 +159,6 @@
         <div id="profile-avatar" class="w-16 h-16 rounded-full tg-accent-bg mx-auto flex items-center justify-center text-2xl font-bold">T</div>
         <h3 id="profile-name" class="text-base font-bold">Telegram User</h3>
         <p id="profile-username" class="text-xs tg-hint">@username</p>
-        <p id="t-photo-note" class="text-[10px] tg-hint"></p>
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border tg-surface text-xs">
           <i class="fa-solid fa-user tg-hint"></i>
           <span id="profile-plan">Free User</span>
@@ -201,6 +199,11 @@
         </div>
 
         <label class="flex items-center justify-between cursor-pointer">
+          <span id="t-show-up-next" class="text-xs">Show "Up next" in player</span>
+          <input id="setting-show-up-next" type="checkbox" onchange="saveSettings()" class="w-4 h-4" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer">
           <span id="t-autoplay" class="text-xs">Autoplay next track</span>
           <input id="setting-autoplay" type="checkbox" onchange="saveSettings()" class="w-4 h-4" />
         </label>
@@ -211,7 +214,7 @@
     </section>
   </main>
 
-  <!-- Mini Bottom Player (Like, Add to Playlist, Expand, Play/Pause, Dismiss) -->
+  <!-- Mini Bottom Player -->
   <div id="bottom-player" class="hidden fixed bottom-[58px] left-2 right-2 rounded-2xl tg-glass border px-3 py-2 flex items-center justify-between gap-2 z-20 sheet-anim shadow-xl">
     <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="expandPlayer()">
       <img id="player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100" class="w-10 h-10 rounded-xl object-cover shrink-0 shadow" alt="cover" />
@@ -241,27 +244,21 @@
 
   <!-- Full-Screen Spotify-Style Sheet Player -->
   <div id="full-player" class="hidden fixed inset-0 z-50 flex flex-col justify-between px-5 py-4 sheet-anim overflow-hidden" style="background:var(--tg-bg)">
-    <!-- Ambient Blur Backdrop -->
     <div id="full-player-backdrop" class="pointer-events-none absolute -inset-12 opacity-25 blur-3xl scale-125 bg-cover bg-center"></div>
 
-    <!-- Top Drag Area -->
     <div class="relative z-10 space-y-3">
       <div class="w-10 h-1.5 rounded-full bg-white/30 mx-auto"></div>
       <div class="flex items-center justify-between">
         <button onclick="collapsePlayer()" class="w-9 h-9 rounded-full tg-glass border flex items-center justify-center">
           <i class="fa-solid fa-chevron-down text-xs"></i>
         </button>
-        <div class="text-center">
-          <span class="text-[10px] tg-hint block uppercase tracking-wider">Now Playing</span>
-          <span id="full-privacy-badge" class="text-[10px] font-medium">Live</span>
-        </div>
+        <span id="t-now-playing" class="text-xs font-medium tg-hint">Now Playing</span>
         <button onclick="shareCurrentTrack()" title="Share" class="w-9 h-9 rounded-full tg-glass border flex items-center justify-center">
           <i class="fa-solid fa-arrow-up-from-bracket text-xs"></i>
         </button>
       </div>
     </div>
 
-    <!-- Center Artwork & Rich Metadata -->
     <div class="relative z-10 space-y-5 my-auto">
       <div class="w-full max-w-[300px] aspect-square mx-auto rounded-3xl overflow-hidden border tg-surface shadow-2xl">
         <img id="full-player-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400" class="w-full h-full object-cover" alt="cover" />
@@ -286,7 +283,6 @@
         </div>
       </div>
 
-      <!-- Scrubber -->
       <div class="space-y-1.5">
         <input id="seek-slider" type="range" min="0" max="100" value="0" oninput="seekAudio(this.value)" class="w-full accent-[#3390ec]" />
         <div class="flex justify-between text-[10px] tg-hint">
@@ -296,7 +292,6 @@
       </div>
     </div>
 
-    <!-- Transport & Up-Next Queue Hint -->
     <div class="relative z-10 space-y-4 pb-2">
       <div class="flex items-center justify-between px-1">
         <button onclick="cyclePlayMode()" id="mode-btn" class="flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl tg-glass border">
@@ -317,10 +312,14 @@
         <div class="w-[74px]"></div>
       </div>
 
-      <div class="tg-glass border rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-[11px]">
-        <span class="tg-hint shrink-0">Up next:</span>
-        <span id="up-next-label" class="font-medium truncate ms-2">—</span>
-      </div>
+      <button id="up-next-row" onclick="playNextTrackFromHint()"
+        class="w-full tg-glass border rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-[11px] text-start active:scale-[0.99] transition-transform">
+        <span class="flex items-center gap-2 min-w-0">
+          <span id="t-up-next" class="tg-hint shrink-0">Up next:</span>
+          <span id="up-next-label" class="font-medium truncate">—</span>
+        </span>
+        <i class="fa-solid fa-play text-[10px] tg-hint shrink-0 ms-2"></i>
+      </button>
     </div>
   </div>
 
@@ -365,21 +364,20 @@
         recent: 'Recently Played', clear: 'Clear', playlists: 'Playlists',
         newPlaylist: 'New playlist name...', create: 'Create', playlistHint: 'Tap a playlist to open its tracks',
         back: 'Back', tracks: 'tracks', friends: 'Friends', add: 'Add', remove: 'Remove',
-        pending: 'Pending', accepted: 'Friend', friendsNote: 'Connect your backend bot for real Telegram confirmations.',
-        photoNote: 'Telegram WebApp does not expose profile photo URLs directly to client apps.',
-        top3: 'Top 3 Favorites', settings: 'Settings', lang: 'Language',
-        hideScope: "Hide what I'm listening to:", scopeNone: 'Visible to everyone',
+        pending: 'Pending', accepted: 'Friend', top3: 'Top 3 Favorites', settings: 'Settings',
+        lang: 'Language', hideScope: "Hide what I'm listening to:", scopeNone: 'Visible to everyone',
         scopeAll: 'Hidden from everyone', scopeSelected: 'Hidden from selected friends',
-        autoplay: 'Autoplay next track', reset: 'Reset local app data', free: 'Free User', premium: 'Premium User',
+        showUpNext: 'Show "Up next" in player', autoplay: 'Autoplay next track',
+        reset: 'Reset local app data', free: 'Free User', premium: 'Premium User',
         navHome: 'Home', navPlaylists: 'Playlists', navFriends: 'Friends', navProfile: 'Profile',
-        emptyRecent: 'No tracks played yet.', emptyPlaylists: 'No playlists yet.',
-        emptyFavorites: 'Tap the heart on a track to pin up to 3 favorites.',
+        nowPlaying: 'Now Playing', upNext: 'Up next:', emptyRecent: 'No tracks played yet.',
+        emptyPlaylists: 'No playlists yet.', emptyFavorites: 'Tap the heart on a track to pin up to 3 favorites.',
         choosePlaylist: 'Add to playlist', max3: 'You can only keep 3 favorite tracks.',
         customizeTitle: 'Customize playlist', save: 'Save', deletePlaylist: 'Delete playlist',
         doubleCheckTitle: 'Delete this playlist?', doubleCheckBody: 'This removes the playlist and all tracks inside it.',
         cancel: 'Cancel', confirmDelete: 'Yes, delete', emojiOrIcon: 'Mood/vibe icon or custom emoji',
         iconColor: 'Preset icon color', modeList: 'List', modeRepeat: 'Repeat 1', modeShuffle: 'Shuffle',
-        liveStatus: 'Live', hiddenStatus: 'Hidden', sharedCopied: 'Track link copied!'
+        sharedCopied: 'Track link copied!'
       },
       fa: {
         dir: 'rtl', search: 'جستجوی آهنگ، خواننده...', go: 'بگرد', clearSearch: 'بستن',
@@ -389,21 +387,20 @@
         newPlaylist: 'نام پلی‌لیست جدید (حداکثر ۱۰۰ کاراکتر)...', create: 'ساختن',
         playlistHint: 'برای دیدن آهنگ‌ها روی پلی‌لیست بزنید', back: 'بازگشت', tracks: 'آهنگ',
         friends: 'دوستان', add: 'افزودن', remove: 'حذف', pending: 'در انتظار تایید',
-        accepted: 'دوست', friendsNote: 'برای تایید واقعی در بات تلگرام، بک‌اند را وصل کنید.',
-        photoNote: 'تلگرام آدرس عکس پروفایل را مستقیماً در اختیار مینی‌اپ نمی‌گذارد.',
-        top3: '۳ موزیک مورد علاقه', settings: 'تنظیمات', lang: 'زبان برنامه',
-        hideScope: 'مخفی کردن موزیک در حال پخش برای:', scopeNone: 'نمایش برای همه',
+        accepted: 'دوست', top3: '۳ موزیک مورد علاقه', settings: 'تنظیمات',
+        lang: 'زبان برنامه', hideScope: 'مخفی کردن موزیک در حال پخش برای:', scopeNone: 'نمایش برای همه',
         scopeAll: 'مخفی برای همه', scopeSelected: 'مخفی برای دوستانِ انتخاب‌شده',
-        autoplay: 'پخش خودکار آهنگ بعدی', reset: 'پاک کردن اطلاعات محلی', free: 'کاربر عادی', premium: 'کاربر پریمیوم',
+        showUpNext: 'نمایش «آهنگ بعدی» در پلیر', autoplay: 'پخش خودکار آهنگ بعدی',
+        reset: 'پاک کردن اطلاعات محلی', free: 'کاربر عادی', premium: 'کاربر پریمیوم',
         navHome: 'خانه', navPlaylists: 'پلی‌لیست', navFriends: 'دوستان', navProfile: 'پروفایل',
-        emptyRecent: 'هنوز موزیکی پخش نشده.', emptyPlaylists: 'هنوز پلی‌لیستی نساخته‌اید.',
-        emptyFavorites: 'روی قلب کنار آهنگ بزنید تا حداکثر ۳ آهنگ سنجاق شود.',
+        nowPlaying: 'در حال پخش', upNext: 'آهنگ بعدی:', emptyRecent: 'هنوز موزیکی پخش نشده.',
+        emptyPlaylists: 'هنوز پلی‌لیستی نساخته‌اید.', emptyFavorites: 'روی قلب کنار آهنگ بزنید تا حداکثر ۳ آهنگ سنجاق شود.',
         choosePlaylist: 'افزودن به پلی‌لیست', max3: 'فقط می‌توانید ۳ موزیک مورد علاقه داشته باشید.',
         customizeTitle: 'شخصی‌سازی پلی‌لیست', save: 'ذخیره', deletePlaylist: 'حذف پلی‌لیست',
         doubleCheckTitle: 'این پلی‌لیست حذف شود؟', doubleCheckBody: 'پلی‌لیست و تمام آهنگ‌های داخلش پاک می‌شوند.',
         cancel: 'انصراف', confirmDelete: 'بله، حذف شود', emojiOrIcon: 'آیکون حال‌وهوا یا اموجی دلخواه',
         iconColor: 'رنگ آیکون پیش‌فرض', modeList: 'ترتیبی', modeRepeat: 'تکرار ۱', modeShuffle: 'تصادفی',
-        liveStatus: 'زنده', hiddenStatus: 'مخفی', sharedCopied: 'لینک آهنگ کپی شد!'
+        sharedCopied: 'لینک آهنگ کپی شد!'
       },
       ru: {
         dir: 'ltr', search: 'Поиск треков, артистов...', go: 'Найти', clearSearch: 'Сброс',
@@ -412,21 +409,20 @@
         recent: 'Недавно прослушанные', clear: 'Очистить', playlists: 'Плейлисты',
         newPlaylist: 'Название плейлиста...', create: 'Создать', playlistHint: 'Нажмите на плейлист, чтобы открыть треки',
         back: 'Назад', tracks: 'треков', friends: 'Друзья', add: 'Добавить', remove: 'Удалить',
-        pending: 'Ожидает', accepted: 'Друг', friendsNote: 'Подключите бэкенд для подтверждений в Telegram.',
-        photoNote: 'Telegram WebApp не передаёт URL фото профиля напрямую.',
-        top3: 'Топ-3 любимых трека', settings: 'Настройки', lang: 'Язык',
-        hideScope: 'Скрыть, что я слушаю:', scopeNone: 'Видно всем',
+        pending: 'Ожидает', accepted: 'Друг', top3: 'Топ-3 любимых трека', settings: 'Настройки',
+        lang: 'Язык', hideScope: 'Скрыть, что я слушаю:', scopeNone: 'Видно всем',
         scopeAll: 'Скрыто от всех', scopeSelected: 'Скрыто от выбранных друзей',
-        autoplay: 'Автовоспроизведение', reset: 'Сбросить данные', free: 'Обычный', premium: 'Премиум',
+        showUpNext: 'Показывать «Далее» в плеере', autoplay: 'Автовоспроизведение',
+        reset: 'Сбросить данные', free: 'Обычный', premium: 'Премиум',
         navHome: 'Главная', navPlaylists: 'Плейлисты', navFriends: 'Друзья', navProfile: 'Профиль',
-        emptyRecent: 'История пуста.', emptyPlaylists: 'Плейлистов пока нет.',
-        emptyFavorites: 'Добавьте до 3 любимых треков.', choosePlaylist: 'Добавить в плейлист',
-        max3: 'Максимум 3 любимых трека.', customizeTitle: 'Настройка плейлиста',
-        save: 'Сохранить', deletePlaylist: 'Удалить плейлист', doubleCheckTitle: 'Удалить плейлист?',
-        doubleCheckBody: 'Плейлист и все треки в нём будут удалены.', cancel: 'Отмена',
-        confirmDelete: 'Да, удалить', emojiOrIcon: 'Иконка настроения или эмодзи', iconColor: 'Цвет иконки',
-        modeList: 'Список', modeRepeat: 'Повтор 1', modeShuffle: 'Случайно',
-        liveStatus: 'В эфире', hiddenStatus: 'Скрыто', sharedCopied: 'Ссылка скопирована!'
+        nowPlaying: 'Сейчас играет', upNext: 'Далее:', emptyRecent: 'История пуста.',
+        emptyPlaylists: 'Плейлистов пока нет.', emptyFavorites: 'Добавьте до 3 любимых треков.',
+        choosePlaylist: 'Добавить в плейлист', max3: 'Максимум 3 любимых трека.',
+        customizeTitle: 'Настройка плейлиста', save: 'Сохранить', deletePlaylist: 'Удалить плейлист',
+        doubleCheckTitle: 'Удалить плейлист?', doubleCheckBody: 'Плейлист и все треки в нём будут удалены.',
+        cancel: 'Отмена', confirmDelete: 'Да, удалить', emojiOrIcon: 'Иконка настроения или эмодзи',
+        iconColor: 'Цвет иконки', modeList: 'Список', modeRepeat: 'Повтор 1', modeShuffle: 'Случайно',
+        sharedCopied: 'Ссылка скопирована!'
       },
       pl: {
         dir: 'ltr', search: 'Szukaj utworów, wykonawców...', go: 'Szukaj', clearSearch: 'Wyczyść',
@@ -435,21 +431,20 @@
         recent: 'Ostatnio odtwarzane', clear: 'Wyczyść', playlists: 'Playlisty',
         newPlaylist: 'Nazwa playlisty...', create: 'Utwórz', playlistHint: 'Kliknij playlistę, aby otworzyć utwory',
         back: 'Wstecz', tracks: 'utw.', friends: 'Znajomi', add: 'Dodaj', remove: 'Usuń',
-        pending: 'Oczekuje', accepted: 'Znajomy', friendsNote: 'Podłącz backend do potwierdzeń w Telegramie.',
-        photoNote: 'Telegram WebApp nie udostępnia bezpośrednio URL zdjęcia profilowego.',
-        top3: 'Top 3 ulubione', settings: 'Ustawienia', lang: 'Język',
-        hideScope: 'Ukryj, czego słucham:', scopeNone: 'Widoczne dla wszystkich',
+        pending: 'Oczekuje', accepted: 'Znajomy', top3: 'Top 3 ulubione', settings: 'Ustawienia',
+        lang: 'Język', hideScope: 'Ukryj, czego słucham:', scopeNone: 'Widoczne dla wszystkich',
         scopeAll: 'Ukryte dla wszystkich', scopeSelected: 'Ukryte dla wybranych znajomych',
-        autoplay: 'Autoodtwarzanie', reset: 'Resetuj dane', free: 'Darmowy', premium: 'Premium',
+        showUpNext: 'Pokazuj „Następny” w odtwarzaczu', autoplay: 'Autoodtwarzanie',
+        reset: 'Resetuj dane', free: 'Darmowy', premium: 'Premium',
         navHome: 'Start', navPlaylists: 'Playlisty', navFriends: 'Znajomi', navProfile: 'Profil',
-        emptyRecent: 'Brak utworów.', emptyPlaylists: 'Brak playlist.',
-        emptyFavorites: 'Przypnij maksymalnie 3 utwory.', choosePlaylist: 'Dodaj do playlisty',
-        max3: 'Możesz mieć tylko 3 ulubione utwory.', customizeTitle: 'Dostosuj playlistę',
-        save: 'Zapisz', deletePlaylist: 'Usuń playlistę', doubleCheckTitle: 'Usunąć tę playlistę?',
-        doubleCheckBody: 'Playlista i wszystkie utwory w niej zostaną usunięte.', cancel: 'Anuluj',
-        confirmDelete: 'Tak, usuń', emojiOrIcon: 'Ikona nastroju lub własne emoji', iconColor: 'Kolor ikony',
-        modeList: 'Lista', modeRepeat: 'Powtórz 1', modeShuffle: 'Losowo',
-        liveStatus: 'Na żywo', hiddenStatus: 'Ukryte', sharedCopied: 'Skopiowano link!'
+        nowPlaying: 'Teraz gra', upNext: 'Następny:', emptyRecent: 'Brak utworów.',
+        emptyPlaylists: 'Brak playlist.', emptyFavorites: 'Przypnij maksymalnie 3 utwory.',
+        choosePlaylist: 'Dodaj do playlisty', max3: 'Możesz mieć tylko 3 ulubione utwory.',
+        customizeTitle: 'Dostosuj playlistę', save: 'Zapisz', deletePlaylist: 'Usuń playlistę',
+        doubleCheckTitle: 'Usunąć tę playlistę?', doubleCheckBody: 'Playlista i wszystkie utwory w niej zostaną usunięte.',
+        cancel: 'Anuluj', confirmDelete: 'Tak, usuń', emojiOrIcon: 'Ikona nastroju lub własne emoji',
+        iconColor: 'Kolor ikony', modeList: 'Lista', modeRepeat: 'Powtórz 1', modeShuffle: 'Losowo',
+        sharedCopied: 'Skopiowano link!'
       }
     };
 
@@ -473,14 +468,15 @@
       set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
     };
 
-    let settings = store.get('tiki_settings', { langPref: 'auto', hideScope: 'none', hiddenFriends: [], autoplay: true, playMode: 'list', plan: 'free' });
-    let recent = store.get('tiki_recent', []).slice(0, 10);
+    let settings = store.get('tiki_settings', { langPref: 'auto', hideScope: 'none', hiddenFriends: [], showUpNext: true, autoplay: true, playMode: 'list', plan: 'free' });
+    let recent = store.get('tiki_recent', []).slice(0, 20);
     let playlists = store.get('tiki_playlists', []);
     let favorites = store.get('tiki_favorites', []);
     let friends = store.get('tiki_friends', []);
     let activePlaylistId = null;
     let currentQueue = [];
     let currentTrack = null;
+    let upcomingTrack = null;
     const trackCache = {};
     const audio = document.getElementById('audio-element');
 
@@ -510,8 +506,6 @@
       document.getElementById('t-back').innerText = d.back;
       document.getElementById('t-friends-title').innerText = d.friends;
       document.getElementById('t-add-friend').innerText = d.add;
-      document.getElementById('t-friends-note').innerText = d.friendsNote;
-      document.getElementById('t-photo-note').innerText = d.photoNote;
       document.getElementById('t-top3').innerText = d.top3;
       document.getElementById('t-settings').innerText = d.settings;
       document.getElementById('t-lang-label').innerText = d.lang;
@@ -519,30 +513,37 @@
       document.getElementById('opt-scope-none').innerText = d.scopeNone;
       document.getElementById('opt-scope-all').innerText = d.scopeAll;
       document.getElementById('opt-scope-selected').innerText = d.scopeSelected;
+      document.getElementById('t-show-up-next').innerText = d.showUpNext;
       document.getElementById('t-autoplay').innerText = d.autoplay;
       document.getElementById('t-reset-data').innerText = d.reset;
       document.getElementById('nav-home').innerText = d.navHome;
       document.getElementById('nav-playlists').innerText = d.navPlaylists;
       document.getElementById('nav-friends').innerText = d.navFriends;
       document.getElementById('nav-profile').innerText = d.navProfile;
+      document.getElementById('t-now-playing').innerText = d.nowPlaying;
+      document.getElementById('t-up-next').innerText = d.upNext;
       document.getElementById('profile-plan').innerText = settings.plan === 'premium' ? d.premium : d.free;
+
       document.getElementById('lang-select').value = settings.langPref;
       document.getElementById('setting-hide-scope').value = settings.hideScope;
+      document.getElementById('setting-show-up-next').checked = settings.showUpNext !== false;
       document.getElementById('setting-autoplay').checked = !!settings.autoplay;
-      renderPrivacyBadge(); renderModeUI(); renderSelectedFriendsBox(); renderAll();
+      renderModeUI(); renderUpNextVisibility(); renderSelectedFriendsBox(); renderAll();
     }
 
     function changeLanguage(v) { settings.langPref = v; store.set('tiki_settings', settings); applyLanguage(); }
-    function saveSettings() { settings.autoplay = document.getElementById('setting-autoplay').checked; store.set('tiki_settings', settings); }
+    function saveSettings() {
+      settings.showUpNext = document.getElementById('setting-show-up-next').checked;
+      settings.autoplay = document.getElementById('setting-autoplay').checked;
+      store.set('tiki_settings', settings);
+      renderUpNextVisibility();
+    }
+    function renderUpNextVisibility() {
+      document.getElementById('up-next-row').classList.toggle('hidden', settings.showUpNext === false);
+    }
     function onHideScopeChange() {
       settings.hideScope = document.getElementById('setting-hide-scope').value;
-      store.set('tiki_settings', settings); renderPrivacyBadge(); renderSelectedFriendsBox();
-    }
-    function renderPrivacyBadge() {
-      const badge = document.getElementById('full-privacy-badge');
-      const hidden = settings.hideScope === 'all';
-      badge.innerText = hidden ? t('hiddenStatus') : t('liveStatus');
-      badge.className = `text-[10px] font-medium ${hidden ? 'text-amber-400' : 'text-emerald-400'}`;
+      store.set('tiki_settings', settings); renderSelectedFriendsBox();
     }
     function toggleHiddenFriend(u) {
       const i = settings.hiddenFriends.indexOf(u);
@@ -652,9 +653,9 @@
       document.getElementById('full-player-backdrop').style.backgroundImage = `url('${img600}')`;
       document.getElementById('full-meta-genre').innerText = tr.primaryGenreName || 'Music';
       syncPlayIcons(); updateFavIcons(); updateUpNext();
-      recent = [tr, ...recent.filter(x => x.trackId !== tr.trackId)].slice(0, 10);
+      recent = [tr, ...recent.filter(x => x.trackId !== tr.trackId)].slice(0, 20);
       store.set('tiki_recent', recent);
-      renderTrackRow(document.getElementById('recent-container'), recent);
+      renderTrackRow(document.getElementById('recent-container'), recent.slice(0, 20));
     }
     function syncPlayIcons() {
       const cls = audio.paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
@@ -663,8 +664,7 @@
     }
     function togglePlay() { haptic(); if (!currentTrack) return; if (audio.paused) audio.play(); else audio.pause(); syncPlayIcons(); }
     function expandPlayer() {
-      if (!currentTrack) return;
-      haptic();
+      if (!currentTrack) return; haptic();
       const fp = document.getElementById('full-player');
       fp.classList.remove('hidden');
       requestAnimationFrame(() => { fp.style.transform = 'translateY(0)'; fp.style.opacity = '1'; });
@@ -683,12 +683,8 @@
       if (!currentTrack) return;
       const text = `${currentTrack.trackName} — ${currentTrack.artistName} on TiKi Music`;
       const url = currentTrack.trackViewUrl || 'https://t.me';
-      try {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-      } catch {
-        navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
-        alert(t('sharedCopied'));
-      }
+      try { tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`); }
+      catch { navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {}); alert(t('sharedCopied')); }
     }
     function fmtTime(s) { if (!Number.isFinite(s)) return '0:00'; const m = Math.floor(s / 60); const r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, '0')}`; }
     function updateProgress() {
@@ -724,19 +720,17 @@
       return currentQueue[(i + 1) % currentQueue.length];
     }
     function updateUpNext() {
-      const next = getNextTrack();
-      document.getElementById('up-next-label').innerText = next ? `${next.trackName} — ${next.artistName}` : '—';
+      upcomingTrack = getNextTrack();
+      document.getElementById('up-next-label').innerText = upcomingTrack ? `${upcomingTrack.trackName} — ${upcomingTrack.artistName}` : '—';
     }
-    // Back button rule: > 3s restarts current track, <= 3s goes to previous track
+    function playNextTrackFromHint() {
+      if (upcomingTrack) playTrack(upcomingTrack);
+      else playNext(true);
+    }
     function playPrev() {
       haptic();
       if (!currentTrack) return;
-      if (audio.currentTime > 3) {
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-        syncPlayIcons();
-        return;
-      }
+      if (audio.currentTime > 3) { audio.currentTime = 0; audio.play().catch(() => {}); syncPlayIcons(); return; }
       if (!currentQueue.length) return;
       const i = currentQueue.findIndex(x => x.trackId === currentTrack.trackId);
       playTrack(currentQueue[(i - 1 + currentQueue.length) % currentQueue.length]);
@@ -881,7 +875,7 @@
     function renderFriends() { const el = document.getElementById('friends-list'); el.innerHTML = friends.length ? friends.map(f => `<div class="tg-surface border p-3 rounded-xl flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold truncate">@${f.username}</p><p class="text-[10px] ${f.status === 'accepted' ? 'text-emerald-400' : 'text-amber-400'}">${f.status === 'accepted' ? t('accepted') : t('pending')}</p></div><button onclick="removeFriend('${f.username}')" class="text-red-400 text-xs px-2.5 py-1 rounded-lg border border-red-500/30">${t('remove')}</button></div>`).join('') : `<p class="text-xs tg-hint text-center py-6">—</p>`; }
     function openModal() { document.getElementById('modal-overlay').classList.remove('hidden'); }
     function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
-    function renderAll() { renderTrackRow(document.getElementById('recent-container'), recent.slice(0, 10)); renderPlaylists(); renderFavorites(); renderFriends(); }
+    function renderAll() { renderTrackRow(document.getElementById('recent-container'), recent.slice(0, 20)); renderPlaylists(); renderFavorites(); renderFriends(); }
 
     document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
     window.onload = () => {
